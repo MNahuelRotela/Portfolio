@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 72" fill="none">
+  <g transform="translate(0 4)">
+    <path d="M10 56V18L20 27V56H10Z" fill="#171B18"/>
+    <path d="M10 8H19L67 56H55L10 18V8Z" fill="#171B18"/>
+    <path d="M42 8H70C83 8 91 15 91 26C91 35 85 41 76 43L99 56H84L57 39H70C77 39 82 34 82 26C82 20 77 16 70 16H52V39L42 31V8Z" fill="#171B18"/>
+  </g>
+  <path d="M116 15V57" stroke="#8FE7FF" stroke-width="2"/>
+  <text x="136" y="43" fill="#171B18" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="22" font-weight="500" letter-spacing="2.8">NAHUEL ROTELA</text>
+</svg>
