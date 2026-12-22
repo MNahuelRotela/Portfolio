@@ -196,7 +196,7 @@ export const portfolioCopy = {
           role: "Tech Lead · Backend Engineer",
           location: "Remoto · España / equipos internacionales",
           description:
-            "Lidero iniciativas estratégicas de plataforma, evolución de arquitectura backend e integraciones. Diseño APIs REST, reglas complejas, optimización SQL y procesos asíncronos con colas y workers, acompañando al equipo desde el backlog hasta producción.",
+            "Lidero un equipo de 6–7 desarrolladores y realizo entre 3 y 4 revisiones de PR por semana. Propongo decisiones estructurales al CTO, diseño APIs REST, reglas complejas, optimización SQL y workflows asíncronos, y resuelvo personalmente hotfixes urgentes. Aplico SDD, agentes y MCP con revisión humana y regresiones.",
           tags: ["Node.js", "TypeScript", "PostgreSQL", "REST APIs", "Microservices", "Queues & workers"],
         },
         {
@@ -241,13 +241,13 @@ export const portfolioCopy = {
           number: "03",
           name: "Datos",
           description: "Modelado, consultas y procesamiento intensivo.",
-          items: ["PostgreSQL", "SQL", "Data modelling", "Query optimization", "Batch processing"],
+          items: ["PostgreSQL", "SQL", "Redis", "BullMQ", "Batch processing", "MongoDB (básico)"],
         },
         {
           number: "04",
           name: "Cloud & delivery",
           description: "Entornos reproducibles y entrega continua.",
-          items: ["Docker", "AWS", "GCP", "GitHub", "GitLab", "CI/CD"],
+          items: ["Docker", "Kubernetes (intermedio)", "AWS", "GCP (básico)", "GitHub", "GitLab", "CI/CD"],
         },
         {
           number: "05",
@@ -543,7 +543,7 @@ export const portfolioCopy = {
           role: "Tech Lead · Backend Engineer",
           location: "Remote · Spain / international teams",
           description:
-            "I lead strategic platform initiatives, backend architecture evolution and integrations. I design REST APIs, complex business rules, SQL optimization and asynchronous processing with queues and workers, supporting delivery from backlog to production.",
+            "I lead 6–7 developers and review 3–4 PRs each week. I propose structural decisions to the CTO, design REST APIs, complex business rules, SQL optimization and asynchronous workflows, and personally handle urgent hotfixes. I apply SDD, agents and MCP with human review and regression tests.",
           tags: ["Node.js", "TypeScript", "PostgreSQL", "REST APIs", "Microservices", "Queues & workers"],
         },
         {
@@ -588,13 +588,13 @@ export const portfolioCopy = {
           number: "03",
           name: "Data",
           description: "Modelling, queries and intensive processing.",
-          items: ["PostgreSQL", "SQL", "Data modelling", "Query optimization", "Batch processing"],
+          items: ["PostgreSQL", "SQL", "Redis", "BullMQ", "Batch processing", "MongoDB (basic)"],
         },
         {
           number: "04",
           name: "Cloud & delivery",
           description: "Reproducible environments and continuous delivery.",
-          items: ["Docker", "AWS", "GCP", "GitHub", "GitLab", "CI/CD"],
+          items: ["Docker", "Kubernetes (intermediate)", "AWS", "GCP (basic)", "GitHub", "GitLab", "CI/CD"],
         },
         {
           number: "05",

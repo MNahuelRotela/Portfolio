@@ -1,0 +1,4 @@
+Geist and Geist Mono
+Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)
+SIL Open Font License 1.1: https://openfontlicense.org/open-font-license-official-text/
+Font files sourced from the installed Next.js distribution.

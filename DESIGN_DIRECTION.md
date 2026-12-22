@@ -1,5 +1,25 @@
 # Portfolio design discovery
 
+## December 2026 evolution
+
+Retain the warm human photography, graphite and paper themes, cyan signal
+color and NR mark. Put recruiter-oriented content first: positioning, case
+studies, AI engineering and technical evidence.
+
+- Replace the blocking scroll introduction with a compact editorial hero.
+- Make the work log opt-in, using four newly generated editorial scenes
+  to retain the morning-to-night narrative with a cleaner, lighter image set.
+  Keep the original frames untouched.
+- Remove WebGL, Three.js and Framer Motion from the app. Use a keyboard-accessible
+  HTML architecture route and restrained CSS motion.
+- Demonstrate SDD through a runnable illustrative compensation scenario and
+  acceptance checks, clearly distinct from real customer systems.
+- Keep both languages available as static, indexable pages, with normal links
+  that work before hydration and with JavaScript disabled.
+- Preserve the July version at commit 29b991d for rollback.
+
+The notes below record the earlier cinematic design.
+
 ## Critical audit
 
 - The day-to-night sequence is the strongest original idea in the site.

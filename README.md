@@ -1,5 +1,11 @@
 # Nahuel Matías Rotela — Professional Portfolio
 
+AI-enabled Software Engineer and hands-on Tech Lead. The 2026 redesign uses
+server-rendered Spanish and English pages at / and /en, native links, a
+local-font editorial layout and small interactive React components.
+
+The original cinematic portfolio is preserved at commit 29b991d.
+
 Cinematic, bilingual portfolio for Nahuel Matías Rotela, a hands-on Tech Lead and backend-oriented Full Stack Developer based in Tarragona, Spain.
 
 ## Core narrative
@@ -16,20 +22,21 @@ The portfolio presents software engineering as an end-to-end discipline:
 - Next.js 15 App Router
 - TypeScript
 - Tailwind CSS
-- Framer Motion
-- Three.js
-- HTML5 Canvas image sequence
+- CSS motion with reduced-motion support
+- Accessible HTML architecture explorer
+- Opt-in four-scene editorial work log
 
 ## Main sections
 
-- Cinematic scroll sequence
 - Professional positioning
 - Anonymized case studies
+- AI engineering workflow and runnable synthetic compensation example
+- Product-scale exploration and synthetic CSV download
 - Interactive system topology
 - Experience timeline
 - Technical capabilities
-- AI-assisted development workflow
 - Personal story
+- Optional cinematic work log
 - Contact
 
 ## Local development
@@ -45,6 +52,7 @@ Open `http://localhost:2404`.
 
 ```bash
 npm run lint
+npx tsc --noEmit
 npm run build
 ```
 
@@ -52,17 +60,25 @@ npm run build
 
 The bilingual source of truth lives in `content/portfolio.ts`.
 
-Missing public data is intentionally not invented. LinkedIn, GitHub, final employment dates, domain and downloadable CV files should be added once confirmed.
+The English CV was updated from the approved 21 December 2026 PDF.
+The Spanish CV remains the previously supplied version pending an approved replacement.
+All case-study clients and illustrative datasets remain anonymized.
 
 ## Assets
 
-The cinematic sequence is served from:
+The optional editorial work log is served from public/editorial/day-*.webp.
+The original cinematic sequence is also preserved as source material:
 
 ```text
 public/frames/hero/frame_0001.jpg
 ...
 public/frames/hero/frame_0121.jpg
 ```
+
+The new hero uses public/editorial/workbench.webp (33 KB), an AI-generated
+illustrative editorial photograph. The work log's four original ImageGen
+scenes load on demand and retain the morning-to-night narrative.
+Local Geist fonts are bundled with the app.
 
 ## Contact
 
