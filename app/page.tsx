@@ -19,6 +19,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import BrandMark from "../components/BrandMark";
 import CinematicHeroSequence from "../components/CinematicHeroSequence";
 import ScaleWorkbench from "../components/ScaleWorkbench";
+import ExperienceBoundary from "../components/ExperienceBoundary";
 import { portfolioCopy, type Language } from "../content/portfolio";
 
 type Theme = "light" | "dark";
@@ -45,7 +46,7 @@ function Reveal({
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 28 }}
+      initial={false}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-10%" }}
       transition={{ duration: 0.75, delay, ease: [0.22, 1, 0.36, 1] }}
@@ -437,6 +438,7 @@ export default function HomePage() {
           </div>
 
           <Reveal delay={0.1} className="mt-12">
+            <ExperienceBoundary fallback={<div className="grid gap-3 sm:grid-cols-2">{t.topology.nodes.map(node => <article key={node.label} className="border border-[color:var(--line)] rounded-xl p-5"><h3 className="text-xl">{node.label}</h3><p className="mt-2">{node.summary}</p><ul className="mt-3 list-disc pl-5">{node.practices.map(practice => <li key={practice}>{practice}</li>)}</ul></article>)}</div>}>
             <SystemTopology
               nodes={t.topology.nodes}
               hint={t.topology.hint}
@@ -448,6 +450,7 @@ export default function HomePage() {
               recenterLabel={t.topology.recenterLabel}
               theme={theme}
             />
+            </ExperienceBoundary>
           </Reveal>
         </section>
 

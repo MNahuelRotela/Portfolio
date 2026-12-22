@@ -368,6 +368,9 @@ export default function CinematicHeroSequence({
           className="absolute inset-0 h-full w-full will-change-transform"
           aria-hidden="true"
         />
+        <a href="#work" className="absolute left-5 top-24 z-50 rounded-full border border-white/40 bg-black/80 px-5 py-3 text-sm text-white sm:left-8">
+          {language === "es" ? "Ver proyectos" : "View projects"} ↗
+        </a>
 
         {!isLoaded && !hasError && (
           <div className="absolute inset-0 z-30 grid place-items-center bg-[#080907]">
