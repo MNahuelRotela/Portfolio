@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import type { Language } from "../content/portfolio";
 import "../app/globals.css";
 import "../app/quest.css";
+import "../app/quest-world.css";
 
 const geist = localFont({ src: "../app/fonts/geist.woff2", variable: "--font-sans", display: "swap", weight: "100 900" });
 const mono = localFont({ src: "../app/fonts/geist-mono.woff2", variable: "--font-mono", display: "swap", weight: "100 900", preload: false });

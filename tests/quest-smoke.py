@@ -19,19 +19,19 @@ with sync_playwright() as p:
   assert monitor(page)['audio']==0;assert not any('quest-audio' in d['name'] for d in page.evaluate('performance.getEntriesByType("resource")'))
   expect(page.get_by_role('button',name='Jugar con sonido',exact=True)).to_be_visible()
   page.get_by_role('button',name='Jugar en silencio',exact=True).focus();page.keyboard.press('Enter');expect(page.locator('.sound-welcome')).not_to_be_visible();assert monitor(page)['audio']==0
-  release=page.get_by_role('button',name='Aprobar entrega simulada',exact=False);expect(release).to_be_disabled();count(page,0)
+  press(page,'Monitor de misión: ver estado');release=page.get_by_role('button',name='Aprobar entrega simulada',exact=False);expect(release).to_be_disabled();press(page,'Cerrar diálogo');count(page,0)
   cat=page.get_by_role('button',name='Hacer girar al gato',exact=False);cat.hover();expect(page.locator('.cat-sprite')).to_have_class('cat-sprite spinning');assert monitor(page)['audio']==0;expect(page.locator('.cat-sprite')).not_to_have_class('cat-sprite spinning',timeout=3000);print('SILENT CAT HOVER OK')
   press(page,'1. Discovery + SDD')
   press(page,'Implementar primero');text(page,'Probá otra decisión');expect(page.locator('.mission-trace [data-status="alarm"]')).to_have_count(1);snap(page,'error-es')
   press(page,'Acordar fórmula');count(page,1);expect(page.locator('.mission-trace [data-status="alarm"]')).to_have_count(0)
   press(page,'Siguiente estación');press(page,'Crear un job');count(page,2)
   press(page,'Siguiente estación');press(page,'Acotar contexto');count(page,3)
-  press(page,'Siguiente estación');press(page,'Convocar refuerzos');expect(page.locator('.map-reinforcements .team-actor')).to_have_count(2)
-  page.locator('.team-drag-card').nth(1).focus();page.keyboard.press('Enter');page.locator('[data-team-task="0"] .team-drop').click();text(page,'Esa asignación expone');expect(page.locator('.mission-trace [data-status="alarm"]')).to_have_count(1)
+  press(page,'Siguiente estación');press(page,'Convocar refuerzos');expect(page.locator('.world-team-person')).to_have_count(3)
+  page.locator('.team-drag-card').nth(1).focus();page.keyboard.press('Enter');page.locator('.world-drop-targets [data-team-task="0"]').click();text(page,'Esa asignación expone');expect(page.locator('.mission-trace [data-status="alarm"]')).to_have_count(1)
   for i in range(3):
-    page.locator('.team-drag-card').nth(i).click();page.locator(f'[data-team-task="{i}"] .team-drop').click()
-  text(page,'El dev en formación te llama');count(page,3);press(page,'Hacer el cambio por él');text(page,'sigo sin entender');press(page,'Reproducir juntos');count(page,4);expect(page.locator('.map-reinforcements')).to_have_class('map-reinforcements working');snap(page,'team-es-desktop',True)
-  press(page,'Siguiente estación');press(page,'Ejecutar comprobaciones');expect(page.locator('.quest-checks .pass')).to_have_count(4);count(page,5);expect(release).to_be_enabled();press(page,'Aprobar entrega simulada');text(page,'RELEASE SIMULADO OK');snap(page,'complete-es',True)
+    page.locator('.team-drag-card').nth(i).click();page.locator(f'.world-drop-targets [data-team-task="{i}"]').click()
+  text(page,'El dev en formación te llama');count(page,3);press(page,'Hacer el cambio por él');text(page,'sigo sin entender');press(page,'Reproducir juntos');count(page,4);expect(page.locator('.world-team')).to_have_class('world-team working');snap(page,'team-es-desktop',True)
+  press(page,'Siguiente estación');press(page,'Ejecutar comprobaciones');expect(page.locator('.quest-checks .pass')).to_have_count(4);count(page,5);expect(release).to_be_enabled();press(page,'Aprobar entrega simulada');expect(page.locator('.mission-status')).to_have_text('RELEASE SIMULADO OK');text(page,'¡Misión cumplida!');snap(page,'complete-es',True)
   press(page,'Preguntale a Nahue');d=page.get_by_role('dialog');expect(d).to_be_visible()
   inp=page.get_by_label('Tu pregunta')
   for question,answer in [('¿Cómo usás SDD?','Convierto discovery'),('pizza marciana','No tengo una respuesta preparada'),('¿Cuál es tu salario?','No tengo una respuesta preparada'),('¿Cómo trabajás con PostgreSQL?','Trabajo con modelado')]:
@@ -43,7 +43,7 @@ with sync_playwright() as p:
   cat=page.get_by_role('button',name='Hacer girar al gato',exact=False);cat.hover();expect(page.locator('.cat-sprite')).to_have_class('cat-sprite spinning');assert monitor(page)['audio']==1
   page.mouse.move(0,0);expect(page.locator('.cat-sprite')).not_to_have_class('cat-sprite spinning',timeout=3000);cat.focus();expect(page.locator('.cat-sprite')).to_have_class('cat-sprite spinning');page.keyboard.press('Enter');assert monitor(page)['audio']==1
   press(page,'Silenciar');page.wait_for_function("__labs.context.state==='closed'");assert page.evaluate("localStorage.getItem('nr-quest-sound')")=='off';print('AUDIO',monitor(page))
-  press(page,'Sofi');expect(page.locator('#sofi-tip')).to_be_visible();page.get_by_role('link',name='EN',exact=True).click();page.wait_for_url('**/en/quest');page.wait_for_load_state('networkidle');assert monitor(page)['audio']==0;snap(page,'map-en-desktop',True)
+  press(page,'Sofi, guía del estudio');expect(page.locator('#sofi-tip')).to_be_visible();page.get_by_role('link',name='EN',exact=True).click();page.wait_for_url('**/en/quest');page.wait_for_load_state('networkidle');assert monitor(page)['audio']==0;snap(page,'map-en-desktop',True)
   expect(page.get_by_role('button',name='Play with sound',exact=True)).to_be_visible()
   page.get_by_role('button',name='Play with sound',exact=True).focus();page.keyboard.press('Enter');expect(page.get_by_role('button',name='Mute',exact=True)).to_be_visible();assert monitor(page)['audio']==1;press(page,'Mute');page.wait_for_function("__labs.context.state==='closed'")
   page.get_by_role('button',name='1. Discovery + SDD',exact=False).focus();page.keyboard.press('ArrowRight');expect(page.get_by_role('button',name='2. Architecture',exact=False)).to_have_attribute('aria-pressed','true');page.keyboard.press('End');expect(page.get_by_role('button',name='5. Tests + delivery',exact=False)).to_have_attribute('aria-pressed','true')

@@ -8,7 +8,21 @@ import { checks } from '../lib/compensation';
 import type { QuestAudio } from '../lib/quest-audio';
 import QuestGuide from './QuestGuide';
 
-const places = [{ x: 28, y: 54, sx: 35, sy: 55 }, { x: 73, y: 54, sx: 65, sy: 55 }, { x: 25, y: 82, sx: 40, sy: 89 }, { x: 50, y: 71, sx: 48, sy: 79 }, { x: 77, y: 82, sx: 60, sy: 89 }];
+const places = [
+  { x: 25, y: 25, sx: 34, sy: 49, mx: 25, my: 25, msx: 31, msy: 45 },
+  { x: 76, y: 25, sx: 66, sy: 49, mx: 75, my: 25, msx: 69, msy: 45 },
+  { x: 21, y: 60, sx: 34, sy: 82, mx: 23, my: 52, msx: 36, msy: 67 },
+  { x: 50, y: 64, sx: 50, sy: 79, mx: 50, my: 48, msx: 50, msy: 64 },
+  { x: 81.5, y: 58.2, sx: 69, sy: 84, mx: 80.5, my: 50.7, msx: 66, msy: 68 },
+];
+const taskSpots = [
+  { x: 19, y: 46, mx: 20, my: 38 },
+  { x: 81, y: 46, mx: 80, my: 38 },
+  { x: 50, y: 57, mx: 50, my: 46 },
+];
+function spot(x: number, y: number, mx: number, my: number) {
+  return { '--x': `${x}%`, '--y': `${y}%`, '--mx': `${mx}%`, '--my': `${my}%` } as React.CSSProperties;
+}
 const soundKey = 'nr-quest-sound';
 // Set to a same-origin clip only when the original recording is cleared for reuse.
 const originalCatClip: string | null = null;
@@ -50,6 +64,7 @@ export default function DeveloperQuest({ language }: { language: Language }) {
   const [faceLeft, setFaceLeft] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const autoMistakes = useRef(new Set<string>());
   const [storyLine,setStoryLine]=useState('');
@@ -65,7 +80,7 @@ export default function DeveloperQuest({ language }: { language: Language }) {
   const mounted = useRef(true);
   const stationButtons = useRef<(HTMLButtonElement | null)[]>([]);
   const stationPanel = useRef<HTMLDivElement>(null);
-  const world = useRef<HTMLDivElement>(null);
+  const monitorButton = useRef<HTMLButtonElement>(null);
   const guideButton = useRef<HTMLButtonElement>(null);
   const soundButton = useRef<HTMLButtonElement>(null);
   const stage = useRef<HTMLElement>(null);
@@ -124,6 +139,7 @@ export default function DeveloperQuest({ language }: { language: Language }) {
   }
   function select(index: number, focus=false, reveal=false) {
     setStoryLine('');
+    setLogOpen(false);setSofi(false);
     if(index!==station){
       setFaceLeft(places[index].sx<places[station].sx);
       window.clearTimeout(walkTimer.current);window.clearInterval(footstepTimer.current);
@@ -166,7 +182,7 @@ export default function DeveloperQuest({ language }: { language: Language }) {
   function cancelDrag(){dragStart.current=null;setDraggingDev(null);setSelectedDev(null);}
   function mentor(success:boolean) {setMentorReply(success?'good':'bad');complete(success,3);}
   function callTeam(){setTeamCalled(true);audio.current?.effect('arrival');}
-  function release(){setShipped(true);setAuto('manual');audio.current?.effect('celebrate');}
+  function release(){setShipped(true);setAuto('manual');setLogOpen(false);setDialogOpen(true);audio.current?.effect('celebrate');}
   function restart() {setAuto('manual');autoMistakes.current.clear();window.clearTimeout(checkTimer.current);cancelDrag();setRunning(false);setVisited([]);setAlarms([]);setResults(null);setShipped(false);setTeamCalled(false);setAssignments({});setAssignmentError(null);setMentorReply(null);select(0,true);}
   function spinCat() {
     const now=Date.now(); if(now-lastCat.current<1800)return;
@@ -193,75 +209,110 @@ export default function DeveloperQuest({ language }: { language: Language }) {
     if(!running){setStoryLine(t.run);run();}
   };
   useEffect(()=>{
-    if(auto!=='playing'||guide||hidden||walking||running||shipped)return;
+    if(auto!=='playing'||guide||hidden||walking||running||shipped||logOpen)return;
     const timer=window.setTimeout(()=>autoStep.current(),wrong?3300:station===3?2700:done?3000:2400);
     return ()=>window.clearTimeout(timer);
-  },[auto,guide,hidden,walking,running,shipped,station,done,wrong,visited,teamCalled,assignments,mentorReply]);
-  useEffect(()=>{
-    if(auto!=='playing'||!stationPanel.current)return;
-    const panel=stationPanel.current;
-    const target=wrong||done?panel.querySelector('.station-feedback'):station===3?panel.querySelector('.mentor-call')??panel.querySelector('.team-tasks>div:last-child'):null;
-    if(target instanceof HTMLElement)panel.scrollTo({top:Math.max(0,target.offsetTop-45),behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-    else panel.scrollTo({top:0});
-  },[auto,station,wrong,done,teamCalled,assignments,mentorReply]);
+  },[auto,guide,hidden,walking,running,shipped,station,done,wrong,visited,teamCalled,assignments,mentorReply,logOpen]);
   async function toggleFullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await stage.current?.requestFullscreen();}catch{/* The viewport-size scene remains usable. */}}
-  return <main ref={stage} className="quest-page immersive-quest" onKeyDown={e=>{if(e.key==='Escape')cancelDrag();}}>
-    <header className="quest-header"><a className="quest-back" href={home}>← {t.back}</a><div className="quest-header-tools"><a href={es?'/en/quest':'/quest'} hrefLang={es?'en':'es'}>{es?'EN':'ES'}</a><a className="quest-cv" href={cv} download>{t.cv} ↓</a><button ref={soundButton} type="button" className={`sound-toggle ${sound?'is-on':''}`} aria-pressed={sound} aria-label={sound||soundStarting?t.off:t.on} onClick={()=>{if(sound||soundStarting)chooseSilence();else void enableSound();}}><SoundIcon muted={!sound}/><span>{soundStarting?t.audio.starting:sound?t.off:t.on}</span></button></div></header>
-    <div className="quest-shell game-stage">
-      <div className="quest-heading"><div><p className="quest-eyebrow"><i/> NR / ENGINEERING STUDIO <span>01</span></p><h1>{t.title}<span>.</span></h1><p>{t.subtitle}</p></div><div className="quest-progress" aria-live="polite"><span>{t.progress}</span><strong>{visited.length} <small>/ {places.length}</small></strong><div aria-hidden="true">{places.map((_,i)=><i key={i} className={visited.includes(i)?'filled':''}/>)}</div></div></div>
-      <noscript><p className="quest-alert">{es?'La aventura requiere JavaScript. El portfolio y el CV siguen disponibles.':'The quest requires JavaScript. The portfolio and CV remain available.'} <a href={`${home}#work`}>{t.back} ↗</a></p></noscript>
-      {!soundChosen&&<section className="sound-welcome" aria-labelledby="sound-welcome-title">
-        <div className="sound-welcome-copy"><span className="sound-welcome-icon"><SoundIcon/></span><div><h2 id="sound-welcome-title">{t.audio.title}</h2><p>{savedSound?t.audio.returning:t.audio.intro}</p></div></div>
-        <div className="sound-welcome-actions"><button type="button" className="sound-choice sound-choice-primary" disabled={soundStarting} onClick={()=>void enableSound(true)}><SoundIcon/><span>{soundStarting?t.audio.starting:t.audio.play}</span></button><button type="button" className="sound-choice" onClick={()=>chooseSilence(true)}><SoundIcon muted/><span>{t.audio.silent}</span></button></div>
-        {audioError&&<p role="status" className="sound-welcome-error">{t.unavailable} {t.audio.retry}</p>}
+
+  const teamReady = Object.keys(assignments).length === team.tasks.length;
+  const assigning = station === 3 && teamCalled && !teamReady && !shipped;
+  const shortTasks = es ? ['Reproducir', 'Revisar worker', 'Coordinar cliente'] : ['Reproduce', 'Review worker', 'Coordinate'];
+  const shortRoles = es ? ['Dev en formación', 'Backend', 'Nahue'] : ['Dev in training', 'Backend', 'Nahuel'];
+  const speaker = station === 3 && teamReady && !done ? shortRoles[0] : wrong ? 'Sofi' : 'Nahue';
+  const showWelcome = !soundChosen && !dialogOpen && !logOpen && !sofi && !guide;
+  const closeDialogue = () => {setAuto('manual');setDialogOpen(false);cancelDrag();stationButtons.current[station]?.focus({preventScroll:true});};
+  const toggleLog = () => {setLogOpen(!logOpen);setSofi(false);if(!logOpen){setDialogOpen(false);if(auto==='playing')setAuto('paused');}};
+  const openGuide = () => {if(auto==='playing')setAuto('paused');setGuide(true);};
+
+  return <main ref={stage} className="quest-page studio-game" onKeyDown={e=>{if(e.key==='Escape'){if(selectedDev!==null)cancelDrag();else if(logOpen){setLogOpen(false);monitorButton.current?.focus();}else if(dialogOpen&&!guide)closeDialogue();else setSofi(false);}}}>
+    <h1 className="game-sr-only">{t.title}: {t.subtitle}</h1>
+    <div className="studio-scene" aria-label={es?'Estudio interactivo con cinco estaciones':'Interactive studio with five stations'}>
+      <picture className="studio-art">
+        <source media="(max-aspect-ratio: 4/5)" srcSet="/quest/studio-portrait.webp"/>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/quest/studio-wide.webp" width={1440} height={810} fetchPriority="high" alt=""/>
+      </picture>
+      <nav className="studio-controls" aria-label={es?'Controles del juego':'Game controls'}>
+        <a className="studio-tool studio-exit" href={home} aria-label={t.back} title={t.back}>← <span>{es?'Portfolio':'Portfolio'}</span></a>
+        <div className="studio-tools-right">
+          <button ref={soundButton} type="button" className={`studio-tool ${sound?'tool-active':''}`} aria-pressed={sound} aria-label={sound||soundStarting?t.off:t.on} title={sound||soundStarting?t.off:t.on} onClick={()=>{if(sound||soundStarting)chooseSilence();else void enableSound();}}><SoundIcon muted={!sound}/></button>
+          <button className={`studio-tool ${auto==='playing'?'tool-active':''}`} aria-label={auto==='playing'?(es?'Pausar':'Pause'):auto==='paused'?(es?'Reanudar':'Resume'):(es?'Auto / historia':'Auto / story')} onClick={()=>{setSoundChosen(true);setLogOpen(false);setSofi(false);setDialogOpen(true);setAuto(auto==='playing'?'paused':'playing');}}>{auto==='playing'?'Ⅱ': '▶'} <span>{auto==='playing'?(es?'Pausa':'Pause'):auto==='paused'?(es?'Seguir':'Resume'):'Auto'}</span></button>
+          {auto!=='manual'&&<button className="studio-tool" aria-label="Manual" title="Manual" onClick={()=>setAuto('manual')}>■</button>}
+          <button className="studio-tool studio-fullscreen" aria-label={fullscreen?(es?'Salir de pantalla completa':'Exit fullscreen'):(es?'Pantalla completa':'Fullscreen')} title={fullscreen?(es?'Salir de pantalla completa':'Exit fullscreen'):(es?'Pantalla completa':'Fullscreen')} onClick={()=>void toggleFullscreen()}>⛶</button>
+          <a className="studio-tool" href={es?'/en/quest':'/quest'} hrefLang={es?'en':'es'}>{es?'EN':'ES'}</a>
+          <details className="studio-menu"><summary className="studio-tool" aria-label={es?'Más opciones':'More options'}>···</summary><div><a href={`${home}#work`}>{es?'Ver proyectos':'See projects'} ↗</a><a href={cv} download>{t.cv} ↓</a><button type="button" onClick={e=>{e.currentTarget.closest('details')?.removeAttribute('open');restart();}}>{mission.restart}</button><small>{es?'Arte IA · avatar inspirado en Nahuel · demo ficticia · música original.':'AI artwork · avatar inspired by Nahuel · fictional demo · original music.'}</small></div></details>
+        </div>
+      </nav>
+      <noscript><div className="studio-noscript">{es?'La aventura requiere JavaScript.':'The quest requires JavaScript.'} <a href={`${home}#work`}>{t.back} ↗</a> · <a href={cv}>{t.cv}</a></div></noscript>
+      <p className="game-sr-only" role="status">{soundStarting?t.audio.starting:sound?t.audio.active:soundChosen?t.audio.muted:''}</p>
+      {places.slice(0,4).map((p,i)=><button key={i} ref={el=>{stationButtons.current[i]=el;}} className={`world-pin ${station===i?'active':''} ${visited.includes(i)?'visited':''} ${alarms.includes(i)?'alarm':''}`} style={spot(p.x,p.y,p.mx,p.my)} onClick={()=>{setAuto('manual');setSoundChosen(true);select(i,false,true);}} onKeyDown={e=>keys(e,i)} aria-pressed={station===i} aria-label={`${i+1}. ${t.stations[i].name}${visited.includes(i)?`, ${t.completed}`:''}`}><span>{visited.includes(i)?'✓':alarms.includes(i)?'!':`0${i+1}`}</span><small>{t.stations[i].name}</small></button>)}
+      <div className="world-monitor" style={spot(places[4].x,places[4].y,places[4].mx,places[4].my)}>
+        <button ref={monitorButton} className={`monitor-screen ${shipped?'monitor-ok':alarms.length?'monitor-alarm':''}`} onClick={toggleLog} aria-label={es?'Monitor de misión: ver estado':'Mission monitor: view status'} aria-expanded={logOpen}>
+          <span className="monitor-id">SIM-041 <i/></span>
+          <span className="quest-progress" aria-live="polite"><strong>{visited.length} <small>/ {places.length}</small></strong></span>
+          <span className="monitor-leds" aria-hidden="true">{places.map((_,i)=><i key={i} className={visited.includes(i)?'filled':alarms.includes(i)?'alarm':''}/>)}</span>
+          <span className="monitor-code">{shipped?'RELEASE OK':allDone?'READY':alarms.length?'ERROR':'HOLD'}</span>
+          <span className="game-sr-only mission-status" role="status">{shipped?mission.shipped:allDone?mission.ready:mission.hold}</span>
+        </button>
+        <button ref={el=>{stationButtons.current[4]=el;}} className={`world-pin terminal-pin ${station===4?'active':''} ${visited.includes(4)?'visited':''}`} aria-label={`5. ${t.stations[4].name}${visited.includes(4)?`, ${t.completed}`:''}`} aria-pressed={station===4} onKeyDown={e=>keys(e,4)} onClick={()=>{setSoundChosen(true);setAuto('manual');select(4);}}><span>{visited.includes(4)?'✓':'05'}</span><small>{t.stations[4].name}</small></button>
+      </div>
+      {!assigning&&<div className="world-actor" style={spot(places[station].sx,places[station].sy,places[station].msx,places[station].msy)}>
+        <span aria-hidden="true" className={`actor-sprite ${walking?'walk':shipped||done?'win':wrong?'alarm':dialogOpen?'talk':''} ${walking&&faceLeft?'face-left':''}`}/>
+        <button ref={guideButton} className="actor-ask" onClick={openGuide} aria-label={t.ask} title={t.ask}>?</button>
+        <span className="actor-name">Nahue</span>
+        {dialogOpen&&!logOpen&&!walking&&<span className="actor-speaking" aria-hidden="true">{wrong?'!':shipped||done?'✓':'…'}</span>}
+      </div>}
+      {teamCalled&&<div className={`world-team ${mentorReply==='good'?'working':''}`} aria-label={team.arrived}>
+        {team.roles.map((role,i)=>{
+          if(i===2&&!assigning)return null;
+          const task=Object.keys(assignments).find(key=>assignments[Number(key)]===i);
+          const assigned=task!==undefined;
+          const consulting=i===0&&teamReady&&!done&&station===3;
+          const p=consulting?{x:58,y:77,mx:29,my:67}:assigned?taskSpots[Number(task)]:[{x:39,y:91,mx:25,my:69},{x:61,y:91,mx:75,my:69},{x:50,y:83,mx:50,my:67}][i];
+          return <button type="button" key={role} style={spot(p.x,p.y,p.mx,p.my)} className={`world-team-person team-drag-card ${selectedDev===i?'selected':''} ${assigned?'assigned':''} ${consulting?'consulting':''}`} aria-label={role} title={team.capacity[i]} aria-pressed={selectedDev===i} onPointerDown={e=>{if(assigning&&!assigned)dragBegin(e,i);}} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={cancelDrag} onClick={()=>{if(assigning&&!assigned)selectDev(i);else if(consulting){select(3);setAuto('manual');}}}><span aria-hidden="true" className={`team-card-sprite person-${i}`}/><span className="actor-name">{shortRoles[i]} {assigned?'✓':''}</span></button>;
+        })}
+      </div>}
+      {assigning&&selectedDev!==null&&<div className="world-drop-targets">{team.tasks.map((task,i)=>assignments[i]===undefined&&<button key={i} type="button" data-team-task={i} style={spot(taskSpots[i].x,taskSpots[i].y,taskSpots[i].mx,taskSpots[i].my)} aria-label={`${team.assign}: ${task.title}`} onClick={()=>assign(i,selectedDev)}><span>{i+1}</span>{shortTasks[i]}</button>)}</div>}
+      <button className="world-companion world-sofi" onClick={()=>{setSoundChosen(true);setSofi(!sofi);setDialogOpen(false);setLogOpen(false);if(auto==='playing')setAuto('paused');audio.current?.effect('dialogue');}} aria-label={es?'Sofi, guía del estudio':'Sofi, studio guide'} aria-expanded={sofi} aria-controls="sofi-tip">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/quest/sofi.svg" width="48" height="48" alt=""/><span className="actor-name">Sofi</span>
+      </button>
+      <button className="world-companion world-cat" onPointerEnter={e=>{if(e.pointerType==='mouse')spinCat();}} onFocus={spinCat} onClick={spinCat} aria-label={es?'Hacer girar al gato Oo Ee A E A':'Make Oo Ee A E A Cat spin'}><span aria-hidden="true" className={`cat-sprite ${catSpin?'spinning':''}`}/><span className="actor-name">Oo Ee Cat</span></button>
+      {catSpin&&<span className="world-cat-speech" role="status">{es?'¡Inspección de calidad!':'Quality inspection!'}</span>}
+      {showWelcome&&<span className="speech-tail welcome-tail" aria-hidden="true"/>}
+      {showWelcome&&<section className="world-bubble welcome-bubble sound-welcome" aria-labelledby="sound-welcome-title">
+        <span className="bubble-speaker">Sofi · 01</span><h2 id="sound-welcome-title">{es?'¡Hay un deploy en peligro!':'A deploy is in trouble!'}</h2><p>{es?'¿Nos ayudás? Elegí cómo jugar.':'Will you help us? Choose how to play.'}</p>
+        <div className="world-options"><button disabled={soundStarting} onClick={()=>void enableSound(true)}><SoundIcon/><span>{soundStarting?t.audio.starting:t.audio.play}</span></button><button onClick={()=>chooseSilence(true)}><SoundIcon muted/><span>{t.audio.silent}</span></button></div><small>{savedSound?t.audio.returning:t.audio.intro}</small>{audioError&&<p role="status">{t.unavailable}</p>}
       </section>}
-      <p className="sound-status" role="status">{soundStarting?t.audio.starting:sound?t.audio.active:soundChosen?t.audio.muted:''}</p>
-      <div className="game-mode-controls" aria-label={es?'Modo de juego':'Game mode'}><div><span className="game-mode-label">{es?'MODO':'MODE'}</span><button aria-pressed={auto==='manual'} onClick={()=>setAuto('manual')}>Manual</button><button aria-pressed={auto!=='manual'} onClick={()=>{setDialogOpen(true);setAuto(auto==='playing'?'paused':'playing');}}>{auto==='playing'?(es?'Ⅱ Pausar':'Ⅱ Pause'):auto==='paused'?(es?'▶ Reanudar':'▶ Resume'):(es?'▶ Auto / historia':'▶ Auto / story')}</button></div><span className="game-mode-note" role="status">{auto==='playing'?(es?'Historia automática en curso':'Auto story playing'):auto==='paused'?(es?'Pausado · progreso conservado':'Paused · progress preserved'):(es?'Elegí y explorá a tu ritmo':'Choose and explore at your pace')}</span><button className="game-fullscreen" onClick={()=>void toggleFullscreen()}>{fullscreen?(es?'Salir de pantalla completa':'Exit fullscreen'):(es?'Pantalla completa':'Fullscreen')} ⛶</button></div>
-      <div className={`mission-board ${shipped?'mission-shipped':alarms.length?'mission-alarm':''}`} aria-label={mission.label}>
-        <div className="mission-head"><div><p className="quest-eyebrow">{mission.label}</p><h2>{mission.title}</h2><p>{mission.note}</p></div><span className="mission-status" role="status"><i/>{shipped?mission.shipped:allDone?mission.ready:mission.hold}</span></div>
-        <div className="mission-trace">{mission.stages.map((name,i)=><div key={name} data-status={visited.includes(i)?'fixed':alarms.includes(i)?'alarm':'idle'}><span>{String(i+1).padStart(2,'0')} · {name}</span><strong>{visited.includes(i)?`✓ ${mission.fixed[i]}`:alarms.includes(i)?`! ${mission.alarm[i]}`:mission.idle[i]}</strong></div>)}</div>
-        <div className="mission-actions"><span>{shipped?t.finish:allDone?mission.ready:mission.gate}</span><button type="button" className="quest-primary" disabled={!allDone||shipped} onClick={()=>{setAuto('manual');release();}}>{mission.release} ↗</button><button type="button" onClick={restart}>{mission.restart}</button><a href={`${home}#work`}>{es?'Saltar a proyectos':'Skip to projects'} ↗</a></div>
+      {!showWelcome&&!dialogOpen&&!logOpen&&!sofi&&!shipped&&<p className="world-start">{es?'Elegí un puesto iluminado para empezar.':'Choose a workstation to begin.'}</p>}
+      <div id="sofi-tip" className="world-bubble sofi-bubble" hidden={!sofi}><span className="bubble-speaker">Sofi</span><p>{es?'¡Empezá por la spec! También podés mirar la historia con Auto o ir directo al flujo de IA.':'Start with the spec! Or watch the story with Auto, or jump straight to the AI workflow.'}</p><a href={`${home}#ai-workflow`}>AI Engineering ↗</a><button className="bubble-close" aria-label={t.close} onClick={()=>setSofi(false)}>×</button></div>
+      <section className="world-bubble world-log" hidden={!logOpen} aria-label={mission.label}>
+        <div className="bubble-speaker">{mission.label}</div><button className="bubble-close" aria-label={t.close} onClick={()=>{setLogOpen(false);monitorButton.current?.focus();}}>×</button><h2>{mission.title}</h2><p>{mission.note}</p>
+        <div className="world-trace mission-trace">{mission.stages.map((name,i)=><div key={name} data-status={visited.includes(i)?'fixed':alarms.includes(i)?'alarm':'idle'}><span>{String(i+1).padStart(2,'0')} · {name}</span><strong>{visited.includes(i)?`✓ ${mission.fixed[i]}`:alarms.includes(i)?`! ${mission.alarm[i]}`:mission.idle[i]}</strong></div>)}</div>
+        <p>{shipped?t.finish:allDone?mission.ready:mission.gate}</p><div className="bubble-actions"><button className="world-primary" disabled={!allDone||shipped} onClick={release}>{mission.release} ↗</button><button onClick={restart}>{mission.restart}</button><a href={`${home}#work`}>{es?'Saltar a proyectos':'Skip to projects'} ↗</a></div>
+      </section>
+      {dialogOpen&&!logOpen&&!assigning&&<span className={`speech-tail tail-${station}`} aria-hidden="true"/>}
+      <div ref={stationPanel} className={`world-bubble station-bubble station-${station} ${assigning?'assigning-bubble':''} ${wrong?'bubble-warning':''}`} hidden={!dialogOpen||logOpen} aria-label={current.name} onPointerDown={()=>{if(auto==='playing')setAuto('manual');}} onKeyDown={()=>{if(auto==='playing')setAuto('manual');}}>
+        <div className="bubble-speaker">{shipped?'Nahue':speaker} <span>· 0{station+1} {current.name}</span></div><button type="button" className="bubble-close" aria-label={t.close} onClick={closeDialogue}>×</button>
+        {shipped?<><h2>{es?'¡Misión cumplida!':'Mission complete!'}</h2><p>{t.finish}</p><div className="bubble-actions"><a className="world-primary" href={`${home}#work`}>{es?'Ver proyectos':'See projects'} ↗</a><button onClick={restart}>{mission.restart}</button></div></>:<>
+          {auto!=='manual'&&storyLine&&<p className="world-story" role="status">▶ {storyLine}</p>}
+          {done?<div className="station-feedback success" role="status"><strong>✓ {t.completed}</strong><p>{mission.success[station]}</p></div>:<>
+            {station<3?<><p className="bubble-brief">{current.brief}</p>{wrong&&<div className="station-feedback error" role="status"><strong>{es?'Probá otra decisión':'Try another decision'}</strong><p>{mission.feedback[station]}</p></div>}<div className="world-options">{current.choices.map((choice,i)=><button key={choice} onClick={()=>complete(i===current.correct)}><span className="option-key">{String.fromCharCode(65+i)}</span>{choice}</button>)}</div></>:station===3?<>
+              {!teamCalled?<><p>{current.brief}</p><button className="world-primary" onClick={callTeam}>{team.call} +</button></>:!teamReady?<><p>{es?'Arrastrá un compañero a un puesto, o tocalo y elegí su destino.':'Drag a teammate to a workstation, or select them and tap their destination.'}</p><p className="assignment-count">{Object.keys(assignments).length}/3 · {team.arrived}</p>{assignmentError!==null&&<p className="team-hint" role="status">{team.retry} {team.tasks[assignmentError].hint}</p>}<details className="role-help"><summary>{es?'Ver tareas y pistas':'Tasks and hints'}</summary>{team.tasks.map((task,i)=><p key={task.title}>{assignments[i]!==undefined?'✓':'○'} {task.title}</p>)}</details></>:<><p className="bubble-brief">{team.consult}:</p><p>{team.blocked}</p>{mentorReply==='bad'&&<p className="team-hint" role="status">{team.bad}</p>}<div className="world-options">{team.mentoring.map((choice,i)=><button key={choice} onClick={()=>mentor(i===1)}><span className="option-key">{String.fromCharCode(65+i)}</span>{choice}</button>)}</div></>}
+            </>:<><p>{current.brief}</p><ul className="quest-checks" aria-live="polite">{checks.map((check,i)=><li key={check.en}><span>{check[language]}</span><b className={results?.[i]===true?'pass':results?.[i]===false?'fail':''}>{results?.[i]===true?'PASS':results?.[i]===false?'FAIL':t.testPending}</b></li>)}</ul><button className="world-primary" onClick={run} disabled={running}>{running?(es?'Verificando…':'Checking…'):t.run} ↗</button></>}
+          </>}
+          {done&&station===3&&<p className="team-done">{team.good}</p>}
+          {done&&station===4&&<ul className="quest-checks" aria-label={t.testLabel}>{checks.map((check,i)=><li key={check.en}><span>{check[language]}</span><b className={results?.[i]?'pass':'fail'}>{results?.[i]?'PASS':'FAIL'}</b></li>)}</ul>}
+          {done&&<details className="role-help"><summary>{es?'¿Por qué funciona?':'Why does it work?'}</summary><p>{current.explanation}</p><a href={`${home}${current.anchor}`}>{current.reference} ↗</a></details>}
+          <div className="bubble-actions">{allDone?<button className="world-primary" onClick={release}>{mission.release} ↗</button>:station<4?<button className={done?'world-primary':''} onClick={()=>select(station+1,false,true)}>{done?t.next:es?'Saltar estación':'Skip station'} →</button>:<button onClick={()=>{const next=places.findIndex((_,i)=>!visited.includes(i));if(next!==-1)select(next);}}>{es?'Volver a pendientes':'Go to remaining'} →</button>}{station>0&&<button aria-label={t.previous} onClick={()=>select(station-1,false,true)}>←</button>}</div>
+        </>}
       </div>
-      <div className="quest-workspace">
-        <div ref={world} className="quest-world">
-          <div className="map-caption"><span>STUDIO / MAP_01</span><span>{es?'Navegación libre':'Free exploration'}</span></div>
-          <div className="quest-map" aria-label={es?'Mapa del estudio con cinco estaciones':'Studio map with five stations'}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="map-image" src="/quest/studio.webp" width={1050} height={700} fetchPriority="high" alt={es?'Estudio pixel art con cuatro mesas de trabajo':'Pixel-art studio with four workstations'}/>
-            {places.map((p,i)=><button key={i} ref={el=>{stationButtons.current[i]=el;}} className={`map-pin ${station===i?'active':''} ${visited.includes(i)?'visited':''} ${alarms.includes(i)?'alarm':''}`} style={{left:`${p.x}%`,top:`${p.y}%`}} onClick={()=>{setAuto('manual');select(i,false,true);}} onKeyDown={e=>keys(e,i)} aria-pressed={station===i} aria-label={`${i+1}. ${t.stations[i].name}${visited.includes(i)?`, ${t.completed}`:''}`}><span>{visited.includes(i)?'✓':alarms.includes(i)?'!':`0${i+1}`}</span><small>{t.stations[i].name}</small></button>)}
-            <div className="game-actor" style={{left:`${places[station].sx}%`,top:`${places[station].sy}%`}} aria-hidden="true"><span className={`actor-sprite ${walking?'walk':shipped||done?'win':wrong?'alarm':station===3?'talk':'think'} ${walking&&faceLeft?'face-left':''}`}/>{!walking&&<span className={`actor-bubble ${wrong?'warning':''}`}>{shipped?'★':done?'✓':wrong?'!':station===3?'…':'?'}</span>}</div>
-            {teamCalled&&<div className={`map-reinforcements ${mentorReply==='good'?'working':''}`} aria-label={team.arrived}>
-              <span className={`team-actor trainee ${assignments[0]!==undefined?'assigned':''} ${Object.keys(assignments).length===3&&!done?'consulting':''}`} aria-label={team.roles[0]}/><span className={`team-actor specialist ${assignments[1]!==undefined?'assigned':''}`} aria-label={team.roles[1]}/>
-            </div>}
-            {station===3&&teamCalled&&selectedDev!==null&&<div className="world-drop-targets">{team.tasks.map((task,i)=>assignments[i]===undefined&&<button key={i} type="button" data-team-task={i} style={{left:`${[28,73,50][i]}%`,top:`${[48,48,70][i]}%`}} aria-label={`${team.assign}: ${task.title}`} onClick={()=>assign(i,selectedDev)}><span>{i+1}</span>{es?['Reproducir','Revisar','Coordinar'][i]:['Reproduce','Review','Coordinate'][i]}</button>)}</div>}
-            <button type="button" className="map-companion map-sofi" onClick={()=>{setSofi(!sofi);audio.current?.cue(true);}} aria-label={es?'Sofi, guía del estudio':'Sofi, studio guide'} aria-expanded={sofi} aria-controls="sofi-tip">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/quest/sofi.svg" width="48" height="48" alt=""/><span>Sofi</span>
-            </button>
-            <button type="button" className="map-companion map-cat" onPointerEnter={e=>{if(e.pointerType==='mouse')spinCat();}} onFocus={spinCat} onClick={spinCat} aria-label={es?'Hacer girar al gato Oo Ee A E A':'Make Oo Ee A E A Cat spin'}><span aria-hidden="true" className={`cat-sprite ${catSpin?'spinning':''}`}/><span>Oo Ee Cat</span></button>
-          </div>
-          <div className="map-footer"><p>{t.intro}</p>{!dialogOpen&&<p className="map-start-tip">{es?'Tocá una estación para empezar, o elegí Auto / historia.':'Tap a station to begin, or choose Auto / story.'}</p>}<button ref={guideButton} className="ask-nahuel" type="button" onClick={()=>{if(auto==='playing')setAuto('paused');setGuide(true);}}><span aria-hidden="true">?</span>{t.ask} ↗</button>
-            <div id="sofi-tip" hidden={!sofi} className="sofi-help"><p>{es?'¡Hola! Empezá por Discovery. Si preferís ir directo a lo técnico, te dejo el flujo de IA y el ejemplo ejecutable.':'Hi! Start with Discovery. If you prefer the technical details, here is the AI workflow and runnable example.'}</p><a href={`${home}#ai-workflow`}>AI Engineering ↗</a></div>
-            <p className="cat-reply" aria-live="polite">{catSpin?(es?'Oo ee a e a... ¡inspección de calidad!':'Oo ee a e a… quality inspection!'):''}</p>
-          </div>
-        </div>
-        <div ref={stationPanel} className="quest-station rpg-dialogue" hidden={!dialogOpen} aria-label={current.name} onPointerDown={()=>{if(auto==='playing')setAuto('manual');}} onKeyDown={()=>{if(auto==='playing')setAuto('manual');}}>
-          <div className="station-header"><span>{station===3?'TEAM / NAHUEL':'NAHUEL / STUDIO'} · 0{station+1}</span><span className={done?'station-done':''}>{done?`✓ ${t.completed}`:current.name}</span><button type="button" className="return-map" onClick={()=>{setAuto('manual');setDialogOpen(false);stationButtons.current[station]?.focus({preventScroll:true});}}>{es?'Cerrar diálogo':'Close dialogue'} ×</button></div>
-          <div className="station-body" key={station}>
-            {auto!=='manual'&&storyLine&&<p className="auto-story-line" role="status">▶ {es?'Decisión de Nahue':'Nahuel’s decision'}: {storyLine}</p>}
-            <p className="quest-eyebrow">{current.name}</p><h2>{current.title}</h2><p>{current.brief}</p>
-            {station<3?<div className="station-choices">{current.choices.map((choice,i)=><button key={choice} disabled={done} onClick={()=>complete(i===current.correct)}><span>{String.fromCharCode(65+i)}</span>{choice}</button>)}</div>:station===3?<div className="team-lab">
-              {!teamCalled?<button className="quest-primary" onClick={callTeam}>{team.call} +</button>:<><p className="quest-eyebrow">{team.arrived}</p><div className="team-members">{team.roles.map((role,i)=><button type="button" className={`team-drag-card ${selectedDev===i?'selected':''}`} key={role} aria-pressed={selectedDev===i} onPointerDown={e=>dragBegin(e,i)} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={cancelDrag} onClick={()=>selectDev(i)}><span aria-hidden="true" className={`team-card-sprite person-${i}`}/><strong>{role}</strong><small>{team.capacity[i]}</small></button>)}</div><p className="team-note">{team.note} · {es?'Arrastrá un personaje a una tarea, o elegilo y tocá el destino. Escape cancela.':'Drag a character onto a task, or select one and tap the destination. Escape cancels.'}</p><div className="team-tasks">{team.tasks.map((task,i)=><div key={task.title} data-team-task={i} className={selectedDev!==null&&assignments[i]===undefined?'drop-ready':''}><strong>{task.title}</strong>{assignments[i]!==undefined?<p className="team-done">✓ {team.roles[assignments[i]!]} · {task.result}</p>:<><button type="button" className="team-drop" disabled={selectedDev===null} onClick={()=>{if(selectedDev!==null)assign(i,selectedDev);}}>{selectedDev===null?(es?'Elegí un compañero':'Choose a teammate'):`${team.assign} ${team.roles[selectedDev]}`} ↗</button>{assignmentError===i&&<p className="team-hint" role="status">{team.retry} {task.hint}</p>}</>}</div>)}</div>{Object.keys(assignments).length===team.tasks.length&&<div className="mentor-call"><p className="quest-eyebrow">{team.consult} !</p><p>{team.blocked}</p><div className="station-choices">{team.mentoring.map((choice,i)=><button key={choice} disabled={done} onClick={()=>mentor(i===1)}><span>{String.fromCharCode(65+i)}</span>{choice}</button>)}</div>{mentorReply&&<p role="status" className={mentorReply==='good'?'team-done':'team-hint'}>{mentorReply==='good'?team.good:team.bad}</p>}</div>}</>}
-            </div>:<><p className="quest-eyebrow test-label">{t.testLabel}</p><ul className="quest-checks" aria-live="polite">{checks.map((check,i)=><li key={check.en}><span>{check[language]}</span><b className={results?.[i]===true?'pass':results?.[i]===false?'fail':''}>{results?.[i]===true?'PASS':results?.[i]===false?'FAIL':t.testPending}</b></li>)}</ul><button className="quest-primary" type="button" onClick={run} disabled={running||done}>{running?(es?'Verificando…':'Checking…'):t.run} ↗</button></>}
-            {(done||wrong)&&<div className={`station-feedback ${done?'success':'error'}`} role="status"><strong>{done?`✓ ${t.completed}`:es?'Probá otra decisión':'Try another decision'}</strong><p className="mission-dialogue">{done?mission.success[station]:mission.feedback[station]}</p><p>{done?current.explanation:current.retry}</p></div>}
-            <a className="station-evidence" href={`${home}${current.anchor}`}>{t.evidence} <strong>{current.reference} ↗</strong></a>
-          </div>
-          <div className="station-navigation"><button disabled={station===0} onClick={()=>select(station-1,false,true)}>← {t.previous}</button>{station===places.length-1?<a href={`${home}#work`}>{es?'Ver proyectos':'See projects'} ↗</a>:<button className="quest-primary" onClick={()=>select(station+1,false,true)}>{t.next} →</button>}</div>
-        </div>
-      </div>
-      <div className="quest-bottom"><p>{shipped?t.finish:allDone?mission.ready:t.welcome}</p><a href={`${home}#work`}>{t.back} ↗</a></div><p className="quest-credit">{es?'Arte generado con IA · avatar inspirado en mi aspecto de diciembre de 2026 · música sintetizada original, opcional.':'AI-generated artwork · avatar based on my December 2026 appearance · original optional synthesized music.'}</p>
+      {teamCalled&&<div className="game-sr-only team-tasks" aria-live="polite">{team.tasks.map((task,i)=><div key={task.title} data-team-task={i}>{task.title}{assignments[i]!==undefined&&<span className="team-done">✓ {team.roles[assignments[i]!]} · {task.result}</span>}</div>)}</div>}
+      <span className="game-sr-only" role="status">{es?'Modo:':'Mode:'} {auto==='playing'?'Auto':auto==='paused'?'Paused':'Manual'}</span>
+      <button className="studio-ask-fallback" onClick={openGuide} aria-label={t.ask} hidden={!assigning}>?</button>
     </div>
     {draggingDev&&<span aria-hidden="true" className={`drag-ghost team-card-sprite person-${draggingDev.person}`} style={{left:draggingDev.x,top:draggingDev.y}}/>}
-    {guide&&<QuestGuide language={language} home={home} cv={cv} onClose={()=>{setGuide(false);requestAnimationFrame(()=>guideButton.current?.focus());}}/>}
+    {guide&&<QuestGuide language={language} home={home} cv={cv} onClose={()=>{setGuide(false);requestAnimationFrame(()=>{(guideButton.current??stage.current?.querySelector<HTMLButtonElement>('.studio-ask-fallback'))?.focus();});}}/>}
   </main>;
 }
