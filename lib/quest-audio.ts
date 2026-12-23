@@ -163,12 +163,12 @@ export class QuestAudio {
     (success ? [72,76,79] : [67,65]).forEach((midi, i) => this.note(midi, now + i * 0.09, 0.16, 'triangle', this.master, 0.17));
   }
 
-  effect(kind: 'step'|'typing'|'dialogue'|'arrival'|'test'|'celebrate'|'grab'|'drop') {
+  effect(kind: 'step'|'typing'|'dialogue'|'arrival'|'test'|'celebrate'|'grab'|'drop'|'chat-send'|'chat-receive') {
     if(this.closed||this.context.state!=='running')return;
     const now=this.context.currentTime;
     if(now-(this.lastEffect.get(kind)??-1)<0.085)return;
     this.lastEffect.set(kind,now);
-    const tones={step:[42],typing:[83,87],dialogue:[74],arrival:[60,64,67],test:[76,81],celebrate:[72,76,79,84],grab:[84],drop:[67,60]}[kind];
+    const tones={step:[42],typing:[83,87],dialogue:[74],arrival:[60,64,67],test:[76,81],celebrate:[72,76,79,84],grab:[84],drop:[67,60],'chat-send':[69,76],'chat-receive':[81,76,84]}[kind];
     tones.forEach((midi,i)=>this.note(midi,now+0.01+i*0.065,kind==='step'||kind==='grab'?0.07:0.14,kind==='step'||kind==='drop'?'sine':'triangle',this.master,kind==='step'||kind==='grab'||kind==='drop'?0.10:0.13));
   }
 

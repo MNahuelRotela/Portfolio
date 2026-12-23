@@ -23,7 +23,7 @@ with sync_playwright() as p:
     for w,h in [(1440,900),(390,844),(844,390),(320,667)]:
         c=b.new_context(viewport={"width":w,"height":h},reduced_motion="reduce")
         q=c.new_page(); errors=[];q.on("pageerror",lambda e:errors.append(str(e)))
-        q.goto(BASE+"/quest",wait_until="networkidle")
+        q.goto(BASE+"/es/quest",wait_until="networkidle")
         expect(button(q,"Recorrido automático")).to_have_attribute("aria-pressed","true")
         expect(button(q,"Silencio")).to_have_attribute("aria-pressed","false")
         expect(q.locator(".welcome-bubble")).to_have_attribute("data-placed","true")

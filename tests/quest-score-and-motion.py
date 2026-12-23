@@ -44,7 +44,7 @@ with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=CHROME,args=["--disable-webgl","--disable-gpu"])
     context=browser.new_context(viewport={"width":1440,"height":900})
     context.add_init_script(PROBE); q=context.new_page(); errors=[];q.on("pageerror",lambda e:errors.append(str(e)))
-    q.goto(BASE+"/quest",wait_until="networkidle")
+    q.goto(BASE+"/es/quest",wait_until="networkidle")
     assert q.evaluate("trace.context===null")
     btn(q,"Modo manual").click();btn(q,"Silencio").click();btn(q,"Empezar").click();caption(q,"Vamos, equipo")
     btn(q,"1. Discovery").click();caption(q,"averigüemos")

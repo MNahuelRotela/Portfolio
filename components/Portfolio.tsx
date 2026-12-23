@@ -85,8 +85,8 @@ export default function Portfolio({ language }: { language: Language }) {
           </nav>
           <div className="nav-tools">
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Language links also work without JavaScript. */}
-            <a href="/" lang="es" hrefLang="es" aria-current={es ? "page" : undefined}>ES</a>
-            <a href="/en" lang="en" hrefLang="en" aria-current={!es ? "page" : undefined}>EN</a><ThemeToggle language={language}/>
+            <a href="/es?lang=es" lang="es" hrefLang="es" aria-current={es ? "page" : undefined}>ES</a>
+            <a href="/en?lang=en" lang="en" hrefLang="en" aria-current={!es ? "page" : undefined}>EN</a><ThemeToggle language={language}/>
           </div>
         </div>
         <nav className="mobile-nav" aria-label={es ? "Accesos rápidos" : "Quick links"}><a href="#work">{t.nav.work}</a><a href="#ai-workflow">AI Engineering</a><a href="#experience">{t.nav.experience}</a><a href="#contact">{c.contact}</a></nav>
@@ -103,7 +103,7 @@ export default function Portfolio({ language }: { language: Language }) {
               <p className="hero-intro">{c.intro}</p>
               <div className="hero-actions"><a className="button primary" href="#work">{es?"Ver portfolio clásico":"View classic portfolio"} <span>↘</span></a><a className="button secondary" href="#ai-workflow">{c.workflow}</a><a className="cv-link" href={cvPath(language)} download>{c.cv} ↓</a></div>
               {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Direct navigation also works without JavaScript. */}
-              <a className="mobile-quest-link" href={es ? "/quest" : "/en/quest"}>{es ? "Jugar Developer Quest" : "Play Developer Quest"} →</a>
+              <a className="mobile-quest-link" href={es ? "/es/quest" : "/en/quest"}>{es ? "Jugar Developer Quest" : "Play Developer Quest"} →</a>
               <p className="hero-location"><span aria-hidden="true" className="location-dot"/>{c.availability}</p>
             </div>
             <figure className="quest-invitation">
@@ -120,7 +120,7 @@ export default function Portfolio({ language }: { language: Language }) {
                 <p className="invitation-quote">{es ? "Un deploy en peligro. Un equipo. Y un gato que quiere aprobar el PR." : "A deploy in danger. A team. And a cat who wants to approve the PR."}</p>
                 <p>{es ? "¿Tenés un par de minutos? Mirá la historia guiada por Sofi en Auto o jugala a tu ritmo. ¿Venís por el CV? No hace falta vencer a un jefe final." : "Only a couple of minutes? Watch Sofi guide the Auto story, or play at your own pace. Here for the CV? No boss fight required."}</p>
                 {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Direct navigation also works without JavaScript. */}
-                <a className="quest-enter" href={es ? "/quest" : "/en/quest"}><span><small>{es ? "Experiencia opcional · 5 estaciones" : "Optional experience · 5 stations"}</small><strong>{es ? "Entrar al estudio" : "Enter the studio"}</strong></span><b aria-hidden="true">→</b></a>
+                <a className="quest-enter" href={es ? "/es/quest" : "/en/quest"}><span><small>{es ? "Experiencia opcional · 5 estaciones" : "Optional experience · 5 stations"}</small><strong>{es ? "Entrar al estudio" : "Enter the studio"}</strong></span><b aria-hidden="true">→</b></a>
                 <small className="invitation-credit">{es ? "Avatar basado en mi aspecto real · arte generado con IA" : "Avatar based on my appearance · AI-generated artwork"}</small>
               </figcaption>
             </figure>
@@ -181,6 +181,7 @@ export default function Portfolio({ language }: { language: Language }) {
           <div className="contact-block"><div><p className="eyebrow">{c.contact}</p><h2>{t.contact.title}</h2><p>{t.contact.body}</p></div><div className="contact-links">
             <a href="mailto:nahuelmatiasrotela@gmail.com"><span>{t.contact.emailLabel}</span><strong>nahuelmatiasrotela@gmail.com ↗</strong></a>
             <a href="https://www.linkedin.com/in/nahuelrotela" rel="noopener noreferrer" target="_blank"><span>LinkedIn</span><strong>/in/nahuelrotela ↗</strong></a>
+            <a href="https://github.com/MNahuelRotela" rel="noopener noreferrer" target="_blank"><span>GitHub</span><strong>MNahuelRotela ↗</strong></a>
             <a href="https://wa.me/34651361586" rel="noopener noreferrer" target="_blank"><span>WhatsApp</span><strong>+34 651 36 15 86 ↗</strong></a>
             <a href={cvPath(language)} download><span>{t.contact.cvLabel}</span><strong>PDF ↓</strong></a>
           </div><p className="contact-meta">{t.contact.location} · {t.contact.note}</p></div>

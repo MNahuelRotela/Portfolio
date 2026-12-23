@@ -38,7 +38,7 @@ with sync_playwright() as p:
         context=browser.new_context(viewport={"width":1440 if es else 390,"height":900 if es else 844},has_touch=not es,is_mobile=not es,reduced_motion="reduce")
         context.add_init_script(PROBE);q=context.new_page();requests=[];errors=[]
         q.on("request",lambda r:requests.append(r.url));q.on("pageerror",lambda e:errors.append(str(e)))
-        q.goto(BASE+("/quest" if es else "/en/quest"),wait_until="networkidle")
+        q.goto(BASE+("/es/quest" if es else "/en/quest"),wait_until="networkidle")
         assert q.evaluate("npcAudio.context===null")
         button(q,"Modo manual" if es else "Manual mode").click()
         button(q,"Silencio" if es else "Silent").click()

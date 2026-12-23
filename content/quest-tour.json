@@ -11,7 +11,7 @@
     "mentor-fix": "No queremos que dependa de nosotros. Reproduzcamos juntos el error y dejemos que él implemente la solución.",
     "tests": "La decisión debe poder comprobarse. Ejecutemos las cuatro pruebas de las reglas antes de aprobar la entrega.",
     "release": "Tenemos cinco objetivos resueltos, pero falta la revisión final. La aprobación y la responsabilidad siguen siendo humanas.",
-    "cat-budget": "El gato abrió otro ticket. Comida requiere presupuesto. Y el presupuesto, un proyecto con Nahue. ¿Hablamos?"
+    "cat-budget": "El gato abrió otro ticket: comida. Para eso necesita presupuesto. Y para el presupuesto, que lo contraten en una empresa. ¿Le damos una oportunidad?"
   },
   "en": {
     "spec-try": "Let's try implementing before the rule is agreed. What happens if each part interprets rounding differently?",
@@ -25,6 +25,6 @@
     "mentor-fix": "We don't want him to depend on us. Reproduce the issue together and let him implement the fix.",
     "tests": "The decision needs evidence. Run the four rule checks before approving delivery.",
     "release": "All five objectives are resolved, but final review remains. Approval and responsibility stay with people.",
-    "cat-budget": "The cat opened another ticket. Food needs a budget. A budget needs a project with Nahuel. Shall we talk?"
+    "cat-budget": "The cat opened another ticket: food. That needs a budget. And for a budget, we need a company to hire Nahuel. Shall we give him a chance?"
   }
 }

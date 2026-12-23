@@ -12,6 +12,7 @@ import { useWorldDrag } from '../lib/use-world-drag';
 import { introduce, reason, manualHint, type TourBeat, type TourKey, type TourAction } from '../lib/quest-tour';
 import tourCopy from '../content/quest-tour.json';
 import QuestGuide from './QuestGuide';
+import QuestSocialLinks from './QuestSocialLinks';
 import QuestFloatingPanel from './QuestFloatingPanel';
 import {characterCopy,type QuestCharacter} from '../content/quest-characters';
 
@@ -42,7 +43,7 @@ export default function DeveloperQuest({ language }: { language: Language }) {
   const t = questCopy[language];
   const team = teamCopy[language];
   const es = language === 'es';
-  const home = es ? '/' : '/en';
+  const home = es ? '/es' : '/en';
   const cv = `/cv/Nahuel_Rotela_CV_${language.toUpperCase()}_2026.pdf`;
   const [station, setStation] = useState(0);
   const [visited, setVisited] = useState<number[]>([]);
@@ -76,6 +77,8 @@ export default function DeveloperQuest({ language }: { language: Language }) {
   const [soundStarting, setSoundStarting] = useState(false);
   const [audioError, setAudioError] = useState(false);
   const [guide, setGuide] = useState(false);
+  const resumeAfterGuide=useRef(false);
+  const guideOrigin=useRef<HTMLElement|null>(null);
   const [sofi, setSofi] = useState(false);
   const [catSpin, setCatSpin] = useState(false);
   const [auto, setAuto] = useState<'manual'|'playing'|'paused'>('manual');
@@ -347,7 +350,18 @@ export default function DeveloperQuest({ language }: { language: Language }) {
   const profile=characterCard?characterCopy[language][characterCard]:null;
   const closeDialogue = () => {setAuto('manual');setDialogOpen(false);cancelDrag();stationButtons.current[station]?.focus({preventScroll:true});};
   const toggleLog = () => {setBudgetOpen(false);setCharacterCard(null);setLogOpen(!logOpen);setSofi(false);if(!logOpen){setDialogOpen(false);if(auto==='playing')setAuto('paused');}};
-  const openGuide = () => {if(auto==='playing')setAuto('paused');setGuide(true);};
+  const openGuide = () => {
+    resumeAfterGuide.current=auto==='playing';
+    guideOrigin.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    if(auto==='playing')setAuto('paused');
+    audio.current?.effect('dialogue');setGuide(true);
+  };
+  const closeGuide=()=>{
+    setGuide(false);
+    if(resumeAfterGuide.current)setAuto('playing');
+    resumeAfterGuide.current=false;
+    requestAnimationFrame(()=>guideOrigin.current?.focus({preventScroll:true}));
+  };
 
   return <main ref={stage} className={`quest-page studio-game ${shipped?'victory-scene':''}`} onPointerDown={notifyActivity} onKeyDown={e=>{notifyActivity();if(e.key==='Escape'){if(budgetOpen)closeBudget();else if(characterCard)closeCharacter();else if(selectedDev!==null)cancelDrag();else if(logOpen){setLogOpen(false);monitorButton.current?.focus();}else if(dialogOpen&&!guide)closeDialogue();else setSofi(false);}}}>
     <h1 className="game-sr-only">{t.title}: {t.subtitle}</h1>
@@ -366,7 +380,7 @@ export default function DeveloperQuest({ language }: { language: Language }) {
           <button className={`studio-tool ${auto==='playing'?'tool-active':''} ${auto==='paused'?'resume-pulse':''}`} aria-label={auto==='playing'?(es?'Pausar':'Pause'):auto==='paused'?(es?'Reanudar':'Resume'):(es?'Auto / historia':'Auto / story')} onClick={()=>{freeDrag.clear();setCharacterCard(null);setBudgetOpen(false);setIntroStarted(true);setSoundChosen(true);setLogOpen(false);setSofi(false);setDialogOpen(true);if(auto==='manual')setTourBeat(null);setAuto(auto==='playing'?'paused':'playing');}}>{auto==='playing'?'Ⅱ': '▶'} <span>{auto==='playing'?(es?'Pausa':'Pause'):auto==='paused'?(es?'Seguir':'Resume'):'Auto'}</span></button>
           {auto!=='manual'&&<button className="studio-tool" aria-label="Manual" title="Manual" onClick={()=>{setAuto('manual');setTourBeat(null);}}>■</button>}
           <button className="studio-tool studio-fullscreen" aria-label={fullscreen?(es?'Salir de pantalla completa':'Exit fullscreen'):(es?'Pantalla completa':'Fullscreen')} title={fullscreen?(es?'Salir de pantalla completa':'Exit fullscreen'):(es?'Pantalla completa':'Fullscreen')} onClick={()=>void toggleFullscreen()}>⛶</button>
-          <a className="studio-tool" href={es?'/en/quest':'/quest'} hrefLang={es?'en':'es'}>{es?'EN':'ES'}</a>
+          <a className="studio-tool" href={es?'/en/quest?lang=en':'/es/quest?lang=es'} hrefLang={es?'en':'es'}>{es?'EN':'ES'}</a>
           <details className="studio-menu"><summary className="studio-tool" aria-label={es?'Más opciones':'More options'}>···</summary><div><a href={`${home}#work`}>{es?'Ver proyectos':'See projects'} ↗</a><a href={cv} download>{t.cv} ↓</a><button type="button" onClick={e=>{e.currentTarget.closest('details')?.removeAttribute('open');restart();}}>{mission.restart}</button><small>{es?'Arte IA · avatar inspirado en Nahuel · demo ficticia · música original.':'AI artwork · avatar inspired by Nahuel · fictional demo · original music.'}</small></div></details>
         </div>
       </nav>
@@ -386,7 +400,7 @@ export default function DeveloperQuest({ language }: { language: Language }) {
       </div>
       {!assigning&&!leadSettling&&<div className="world-actor" style={{...spot(places[station].sx,places[station].sy,places[station].msx,places[station].msy),...freeDrag.style('nahue')}}>
         <button type="button" className={`actor-sprite ${walking||freeDrag.moving==='nahue'?'walk':shipped||done?'win':wrong?'alarm':dialogOpen?'talk':''} ${walking&&faceLeft?'face-left':''}`} {...freeDrag.bindings('nahue',()=>openCharacter('nahue'))} aria-label={es?'Mover a Nahue con flechas; activar para hablar':'Move Nahuel with arrows; activate to talk'}/>
-        <button ref={guideButton} className="actor-ask" onClick={openGuide} aria-label={t.ask} title={t.ask}>?</button>
+        <button ref={guideButton} className="actor-ask" onClick={openGuide} aria-label={t.ask} title={t.ask}>?<span>{es?'Preguntame':'Ask me'}</span></button>
         <span className="actor-name">Nahue</span>
         {dialogOpen&&!logOpen&&!walking&&<span className="actor-speaking" aria-hidden="true">{wrong?'!':shipped||done?'✓':'…'}</span>}
       </div>}
@@ -422,6 +436,7 @@ export default function DeveloperQuest({ language }: { language: Language }) {
         <div className={`entry-audio-options ${!entrySound?'recommend-audio':''}`}><button type="button" aria-pressed={entrySound} onClick={()=>setEntrySound(!entrySound)}><SoundIcon muted={!entrySound}/>{entrySound?(es?'Sonido sí':'Sound on'):(es?'Silencio':'Silent')}</button><button disabled={!entrySound} type="button" aria-pressed={narrator&&entrySound} onClick={()=>setNarrator(!narrator)}>{es?'Voz':'Voice'} {narrator&&entrySound?'✓':'×'}</button></div>
         <button type="button" className="world-primary entry-start" disabled={soundStarting} onClick={()=>void startExperience()}>{soundStarting?t.audio.starting:es?'Empezar':'Start'} →</button>
         <small>{savedSound?t.audio.returning:es?'El sonido es opcional; nada suena antes de empezar.':'Sound is optional; nothing plays before you start.'}</small>{audioError&&<p role="status">{t.unavailable}</p>}
+        <QuestSocialLinks language={language}/>
       </QuestFloatingPanel>}
       {!showWelcome&&!dialogOpen&&!logOpen&&!characterCard&&!sofi&&!shipped&&<p className="world-start">{es?'Elegí un puesto iluminado. Tocá a Sofi o a un personaje para conversar; el monitor muestra el progreso.':'Choose a lit workstation. Tap Sofi or a character to talk; the monitor shows your progress.'}</p>}
       <QuestFloatingPanel scene={sceneRef} id="sofi-tip" name={profile?.name??'Sofi'} className="world-bubble sofi-bubble character-card" language={language} sceneKey={panelKey+characterCard} resetKey={layoutReset} hidden={!profile}>
@@ -435,8 +450,9 @@ export default function DeveloperQuest({ language }: { language: Language }) {
       <QuestFloatingPanel scene={sceneRef} name={es?'Ticket del gato':'Cat ticket'} className="world-bubble cat-budget-bubble" language={language} hidden={!budgetOpen} sceneKey={panelKey} resetKey={layoutReset}>
         <span className="bubble-speaker">Sofi · CAT-001 · BONUS</span><button className="bubble-close" aria-label={t.close} onClick={closeBudget}>×</button>
         <h2>{es?'¡El último ticket!':'The final ticket!'}</h2><p>{tourCopy[language]['cat-budget']}</p><p className="cat-budget-line">{es?'Deploy: aprobado. Snacks: presupuesto pendiente.':'Deploy: approved. Snacks: budget pending.'}</p>
-        <div className="budget-links"><a className="world-primary" href="mailto:nahuelmatiasrotela@gmail.com">{es?'Hablemos de un proyecto':'Let’s talk about a project'} ↗</a><a href="https://www.linkedin.com/in/nahuelrotela" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a><a href="https://wa.me/34651361586" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a><a href={cv} target="_blank" rel="noopener noreferrer">{es?'Abrir CV':'Open CV'} ↗</a><a href={cv} download>{es?'Descargar CV':'Download CV'} ↓</a></div>
-        <small>{es?'Bonus opcional. La misión ya está cumplida.':'Optional bonus. The mission is already complete.'}</small><button className="budget-back" onClick={closeBudget}>{es?'Volver al estudio':'Back to the studio'}</button>
+        <h3 className="budget-hire-title">{es?'Contratá a Nahuel':'Hire Nahuel'}</h3><p>{es?'Estoy escuchando oportunidades Backend, Full Stack y Tech Lead para incorporarme de forma estable a una empresa en España.':'I’m actively exploring Backend, Full Stack and Tech Lead opportunities for a long-term role at a company in Spain.'}</p>
+        <div className="budget-links"><a className="world-primary" href="mailto:nahuelmatiasrotela@gmail.com">{es?'Contactar por una oportunidad laboral':'Discuss a job opportunity'} ↗</a><div className="budget-items"><a className="budget-item" href="https://www.linkedin.com/in/nahuelrotela" target="_blank" rel="noopener noreferrer" aria-label={es?'Abrir perfil de LinkedIn':'Open LinkedIn profile'}><svg aria-hidden="true" viewBox="0 0 32 32" width="46" height="46" shapeRendering="crispEdges"><path fill="#243d48" d="M5 2h22v3h3v24H2V5h3z"/><path fill="#3176a2" d="M5 5h22v21H5z"/><path fill="#b9dbe8" d="M5 5h22v2H5z"/><path fill="#f3f5e8" d="M8 9h4v4H8zM8 15h4v9H8zM15 15h4v2h2v-2h3v9h-4v-5h-1v5h-4z"/></svg><span>LinkedIn ↗</span></a><a className="budget-item" href={cv} target="_blank" rel="noopener noreferrer" aria-label={es?'Abrir CV en español':'Open English CV'}><svg aria-hidden="true" viewBox="0 0 32 32" width="46" height="46" shapeRendering="crispEdges"><path fill="#263e30" d="M5 2h16v3h3v3h3v22H5z"/><path fill="#f4e4bc" d="M7 4h13v6h5v18H7z"/><path fill="#b8aa85" d="M20 5l5 4h-5z"/><path fill="#526f56" d="M10 8h6v7h-6zM10 18h12v2H10zM10 22h12v2H10z"/><path fill="#9abb88" d="M28 18h3v9h-3v3h-8v-3h-3v-6h3v-3z"/><path fill="#263e30" d="M22 22h2v2h2v-2h2v4h-6z"/></svg><span>{es?'Abrir CV':'Open CV'} ↗</span></a></div><a href="https://wa.me/34651361586" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a><a href={cv} download>{es?'Descargar CV':'Download CV'} ↓</a></div>
+        <div className="recruiter-invite"><b>{es?'¿Buscás talento?':'Looking for talent?'}</b><button type="button" onClick={openGuide} aria-label={t.ask}>{es?'Conocé más a Nahuel: hacé una pregunta':'Get to know Nahuel: ask a question'} ↗</button></div><a className="budget-github" href="https://github.com/MNahuelRotela" target="_blank" rel="noopener noreferrer">GitHub ↗</a><small>{es?'Bonus opcional. La misión ya está cumplida.':'Optional bonus. The mission is already complete.'}</small><button className="budget-back" onClick={closeBudget}>{es?'Volver al estudio':'Back to the studio'}</button>
       </QuestFloatingPanel>
       <QuestFloatingPanel scene={sceneRef} panelRef={stationPanel} name={current.name} className={`world-bubble station-bubble station-${station} ${assigning?'assigning-bubble':''} ${activeBeat?'tour-bubble':''} ${wrong?'bubble-warning':''}`} hidden={!dialogOpen||logOpen||!!characterCard||budgetOpen} language={language} sceneKey={panelKey+':'+(activeBeat?.id??'')} resetKey={layoutReset} onAction={()=>{if(auto!=='manual'){setAuto('manual');setTourBeat(null);}}}>
         <div className="bubble-speaker">{shipped?'Nahue':activeBeat?.speaker??speaker} <span>· 0{station+1} {current.name}</span></div><button type="button" className="bubble-close" aria-label={t.close} onClick={closeDialogue}>×</button>
@@ -458,9 +474,10 @@ export default function DeveloperQuest({ language }: { language: Language }) {
       <span className="game-sr-only" role="status">{es?'Modo:':'Mode:'} {auto==='playing'?'Auto':auto==='paused'?'Paused':'Manual'}</span>
       <QuestFloatingPanel scene={sceneRef} name={es?'Subtítulos':'Captions'} className="narration-caption" role="status" language={language} sceneKey={panelKey} resetKey={layoutReset} hidden={!caption}><b>Sofi · {es?'voz sintética':'synthetic voice'}</b><span>{caption}</span></QuestFloatingPanel>
       {shipped&&<div className="victory-sparks" aria-hidden="true">{Array.from({length:14},(_,i)=><i key={i} style={{'--spark':i,'--angle':`${i*25.7}deg` } as React.CSSProperties}/>)}</div>}
-      <button className="studio-ask-fallback" onClick={openGuide} aria-label={t.ask} hidden={!assigning}>?</button>
+      <button className="studio-ask-fallback" onClick={openGuide} aria-label={t.ask} hidden={!assigning&&!leadSettling}>? <span>{es?'Preguntá':'Ask'}</span></button>
+      {!guide&&!budgetOpen&&!characterCard&&!showWelcome&&station===1&&!done&&<button type="button" className="world-interview-tip" onClick={openGuide} aria-label={es?'Abrir mini entrevista':'Open mini interview'}><b>Sofi · </b>{es?'¿Buscás talento? Preguntale a Nahue sobre su experiencia.':'Looking for talent? Ask Nahuel about his experience.'} ↗</button>}
     </div>
     {draggingDev&&<span aria-hidden="true" className={`drag-ghost team-card-sprite person-${draggingDev.person}`} style={{left:draggingDev.x,top:draggingDev.y}}/>}
-    {guide&&<QuestGuide language={language} home={home} cv={cv} onClose={()=>{setGuide(false);requestAnimationFrame(()=>{(guideButton.current??stage.current?.querySelector<HTMLButtonElement>('.studio-ask-fallback'))?.focus();});}}/>}
+    {guide&&<QuestGuide language={language} home={home} cv={cv} onClose={closeGuide} onEffect={kind=>audio.current?.effect(kind)}/>}
   </main>;
 }

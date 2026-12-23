@@ -46,7 +46,7 @@ export default function QuestFloatingPanel({scene,panelRef,name,className,langua
     const groups:Array<[string,number]>=[
       ['.world-team-person,.team-talk',24],
       ['.world-actor,.world-sofi,.world-cat',28],
-      ['.world-drop-targets button,.world-cat-ticket',60],
+      ['.world-drop-targets button,.world-cat-ticket,.world-interview-tip,.actor-ask',60],
       ['.world-pin.active,.monitor-screen',12],
       ['.world-pin,.studio-tool,.studio-menu[open]>div,.studio-ask-fallback,.auto-paused-note',8],
       ['.world-bubble[data-placed],.narration-caption[data-placed]',6],

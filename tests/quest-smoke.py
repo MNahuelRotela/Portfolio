@@ -11,7 +11,7 @@ def count(page,n):expect(page.locator('.quest-progress strong')).to_have_text(f'
 def monitor(page):return page.evaluate('({audio:__labs.audio,osc:__labs.osc,gains:__labs.gains,lcp:__labs.lcp,cls:__labs.cls})')
 with sync_playwright() as p:
   browser=p.chromium.launch(headless=True,executable_path=chrome,args=['--disable-webgl','--disable-gpu'])
-  ctx=browser.new_context(viewport={'width':1440,'height':1000},color_scheme='dark',accept_downloads=True)
+  ctx=browser.new_context(viewport={'width':1440,'height':1000},color_scheme='dark',accept_downloads=True,locale='es-ES')
   ctx.add_init_script(probe);page=ctx.new_page();errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
   page.goto(base,wait_until='networkidle');snap(page,'home-es-desktop');assert page.evaluate('!document.createElement("canvas").getContext("webgl")');print('NO WEBGL')
   expect(page.get_by_role('link',name='CV en español ↓')).to_be_visible();expect(page.get_by_role('link',name='Ver portfolio clásico ↘')).to_be_visible();print('HOME',monitor(page))
@@ -58,7 +58,7 @@ with sync_playwright() as p:
     press(q,'Ask Nahuel');assert q.evaluate('document.documentElement.scrollWidth===innerWidth'),f'dialog overflow {w}'
     if w==390:snap(q,'guide-en-mobile')
     print('viewport',w,'OK');c.close()
-  c=browser.new_context(java_script_enabled=False, viewport={'width':390,'height':844});q=c.new_page();q.goto(base);expect(q.get_by_role('link',name='CV en español ↓')).to_be_visible();expect(q.get_by_role('link',name='EN',exact=True)).to_be_visible();expect(q.get_by_role('link',name='Ver portfolio clásico ↘')).to_be_visible();q.get_by_role('link',name='Entrar al estudio',exact=False).click();expect(q.get_by_role('link',name='Portfolio directo',exact=False).first).to_be_visible();print('NO JS links OK');c.close()
+  c=browser.new_context(java_script_enabled=False, viewport={'width':390,'height':844},locale='es-ES');q=c.new_page();q.goto(base);expect(q.get_by_role('link',name='CV en español ↓')).to_be_visible();expect(q.get_by_role('link',name='EN',exact=True)).to_be_visible();expect(q.get_by_role('link',name='Ver portfolio clásico ↘')).to_be_visible();q.get_by_role('link',name='Entrar al estudio',exact=False).click();expect(q.get_by_role('link',name='Portfolio directo',exact=False).first).to_be_visible();print('NO JS links OK');c.close()
   c=browser.new_context();q=c.new_page();q.goto(base+'/en');q.get_by_role('link',name='My AI workflow').click();press(q,'Run checks');expect(q.locator('.lab-checks .pass')).to_have_count(4);print('ENGINEERING LAB unchanged');
   for lang,h in [('ES','1cb1a14dc7e543b28fa6e40191e9cd4b5b107ce92b372ccec31978d663bbfe3d'),('EN','888e4394eed4fca2c6dfa915ddc62b7b84744eaf5d71ab661f3dde8a9502048b')]:
     r=c.request.get(base+f'/cv/Nahuel_Rotela_CV_{lang}_2026.pdf');assert r.ok;assert hashlib.sha256(r.body()).hexdigest()==h;print('CV',lang,'exact match');

@@ -63,11 +63,11 @@
 .world-team-person.assigned {cursor:default;}
 .world-team-person.assigned .team-card-sprite {animation:teammate-work 2.4s step-end infinite;}
 .world-team-person.consulting {cursor:pointer;}
-.world-team-person.consulting .team-card-sprite {animation:none;background-position:100% 0;}
+.world-team-person.consulting .team-card-sprite {animation:none;--sprite-frame:var(--sprite-talk-frame);}
 .world-team-person.selected {filter:drop-shadow(0 0 4px #f7e3a9) drop-shadow(2px 3px #1f3025);}
 .world-team-person.selected .actor-name {background:#fbe2a0;color:#253322;}
 @keyframes team-entrance {from{opacity:0;translate:0 28px;}to{opacity:1;translate:0 0;}}
-@keyframes teammate-work {0%,100%{background-position:0 0;}50%{background-position:100% 0;}}
+@keyframes teammate-work {0%,100%{--sprite-frame:0;}50%{--sprite-frame:var(--sprite-talk-frame);}}
 .studio-game .world-drop-targets {z-index:9;}
 .studio-game .world-drop-targets button {max-width:27%;white-space:normal;line-height:1.15;font-size:13px;}
 .studio-ask-fallback {position:absolute;left:8px;bottom:10px;z-index:8;}
@@ -167,7 +167,7 @@
 .tail-2 {left:calc(40% - 9px);top:calc(48% + 50px);}.tail-4 {right:calc(38% - 9px);top:calc(47% + 50px);transform:rotate(225deg);}
 .tail-3 {display:none;}.welcome-tail{left:calc(55% - 9px);top:calc(28% + 72px);}
 .world-team-person.assigned .team-card-sprite {animation:teammate-walk .72s step-end 1,teammate-work 2.4s step-end .72s infinite;}
-@keyframes teammate-walk {0%,75%{background-position:33.333% 0;}25%,50%{background-position:66.666% 0;}100%{background-position:0 0;}}
+@keyframes teammate-walk {0%,75%{--sprite-frame:1;}25%,50%{--sprite-frame:2;}100%{--sprite-frame:0;}}
 @media (max-aspect-ratio:4/5) {
   .speech-tail {display:none;}
   .world-sofi{left:50%;top:43%;}
@@ -189,9 +189,7 @@
   .world-cat-speech {left:16%;bottom:auto;top:40%;max-width:52%;font-size:12px;}
   .studio-ask-fallback {left:auto;right:8px;top:58px;bottom:auto;}
 }
-/* Every spin step maps to exactly one atlas cell, including the final hold. */
-.world-cat .cat-sprite.spinning {background-position:0 0;background-repeat:no-repeat;animation:cat-spin-cells .48s step-end 3 forwards;}
-@keyframes cat-spin-cells {0%{background-position:0 0;}16.6667%{background-position:20% 0;}33.3333%{background-position:40% 0;}50%{background-position:60% 0;}66.6667%{background-position:80% 0;}83.3333%,100%{background-position:100% 0;}}
+/* Cat spin uses the same integer-cell mapping as other characters. */
 .narration-caption {position:absolute;z-index:11;bottom:2%;left:50%;transform:translateX(-50%);width:max-content;max-width:min(550px,82%);background:#14251eef;color:#f7ecd5;border:1px solid #aeb995;border-radius:4px;padding:8px 13px;pointer-events:none;box-shadow:2px 3px #101a14a0;font-size:14px;line-height:1.35;display:grid;gap:3px;}
 .narration-caption b {font:600 10px var(--font-mono),monospace;color:#e5c394;}
 .auto-invite {border-top:1px solid #bcae8c;padding-top:6px;font-size:12px!important;font-weight:650;}
@@ -201,7 +199,7 @@
 .victory-scene .world-sofi {animation:sofi-celebrate .36s steps(2,end) 5;}
 @keyframes sofi-celebrate {50%{translate:0 -12px;}}
 @media (max-aspect-ratio:4/5) {.narration-caption{top:60px;bottom:auto;max-width:92%;font-size:12px;}.narrator-toggle span{display:none;}.welcome-bubble{max-height:49%;}}
-@media(prefers-reduced-motion:reduce){.world-cat .cat-sprite.spinning {background-position:center;background-size:100% 100%;animation:none!important;}.victory-sparks,.victory-scene .world-sofi{animation:none!important;}.victory-sparks{display:none;}}
+@media(prefers-reduced-motion:reduce){ .world-cat .cat-sprite.spinning {background-position:0 0;background-size:100% 100%;animation:none!important;}.victory-sparks,.victory-scene .world-sofi{animation:none!important;}.victory-sparks{display:none;}}
 .world-actor .actor-sprite,.world-companion {touch-action:none;cursor:grab;}
 .free-dragging .world-actor,.free-dragging .world-team-person{transition:none;}
 .free-dragging .world-companion,.free-dragging .actor-sprite,.free-dragging .team-drag-card{cursor:grabbing;}
@@ -274,6 +272,49 @@
 .victory-actions .world-primary {grid-column:1/-1;}
 .budget-links a:not(.world-primary),.budget-back {padding:6px 1px;font-size:13px;}
 .budget-back {text-decoration:underline;}
+.budget-hire-title {font-size:17px;margin-top:12px;letter-spacing:-.02em;color:var(--game-ink);}
+.budget-items {display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;}
+.budget-links .budget-item {display:grid;justify-items:center;gap:4px;padding:8px;min-height:75px;border:1px solid #8a9e77;border-radius:4px;background:#e4e6cd;text-decoration:none;transition:background .15s,transform .15s;}
+.budget-item:hover,.budget-item:focus-visible {background:#d1e6bd;transform:translateY(-2px);}
+.budget-item svg {filter:drop-shadow(2px 3px #34453240);}
+.recruiter-invite {border-top:1px dashed #a6ac8b;padding-top:8px;font-size:13px;color:var(--game-ink);}
+.recruiter-invite button {display:block;text-decoration:underline;text-align:left;min-height:44px;color:#254d35;font-weight:650;}
+.actor-ask span {font:600 10px var(--font-mono),monospace;line-height:1;margin:0 3px 4px;white-space:nowrap;}
+.world-interview-tip {position:absolute;z-index:8;bottom:8px;left:8px;max-width:min(310px,75%);border:1px solid #aeb77e;background:#273a2c;color:#f5e8ce;min-height:44px;padding:6px 10px;text-align:left;border-radius:4px;font-size:12px;box-shadow:2px 3px #18261c;}
+.world-interview-tip:hover,.world-interview-tip:focus-visible {background:#3d5840;}
+.world-interview-tip {animation:gentle-recommend 2.4s ease-in-out 2;}
+.guide-header .guide-avatar {flex:0 0 52px;width:52px;height:auto;aspect-ratio:160/256;}
+.guide-avatar.interview-talking {animation:interview-talk .5s step-end 3;}
+@keyframes interview-talk {0%,100%{--sprite-frame:6;}50%{--sprite-frame:0;}}
+.guide-interview-label {font:650 10px var(--font-mono),monospace;color:#c5dea8;letter-spacing:.04em;}
+.guide-chat-label {display:block;color:#a6c59e;font:600 10px var(--font-mono),monospace;margin:5px 8px 3px;}
+.guide-chat-label.self {text-align:right;color:#e3cda5;}
+.guide-exchange .guide-question {margin-left:18%;background:#40533e;border-bottom-right-radius:1px;}
+.guide-exchange .guide-message {margin-right:12%;border-bottom-left-radius:1px;}
+.guide-typing {display:flex;align-items:center;gap:7px;min-height:17px;font-size:11px;color:#b1c2ae;}
+.guide-typing-dots {display:flex;gap:3px;}
+.guide-typing-dots i {width:5px;height:5px;border-radius:50%;background:#c9e2b4;animation:guide-dot .65s ease-in-out infinite alternate;}
+.guide-typing-dots i:nth-child(2){animation-delay:.15s;}.guide-typing-dots i:nth-child(3){animation-delay:.3s;}
+.quest-social-links {display:flex;flex-wrap:wrap;gap:5px 13px;border-top:1px dashed #b3b08e;margin-top:8px;padding-top:5px;}
+.quest-social-links a {display:flex;align-items:center;gap:6px;min-height:36px;font-size:12px;}
+.budget-github {display:inline-flex;min-height:36px;align-items:center;font-size:13px;}
+@keyframes guide-dot {to{opacity:.35;transform:translateY(-2px);}}
+@media(prefers-reduced-motion:reduce){.guide-typing-dots i{animation:none!important;}}
+@media(prefers-reduced-motion:reduce){.world-interview-tip,.guide-avatar.interview-talking{animation:none!important;}}
+@media(max-height:560px) and (min-aspect-ratio:4/5){
+  .world-actor .actor-ask {top:auto;bottom:2px;right:-30px;}
+}
+@media(max-aspect-ratio:4/5){.world-interview-tip {top:59px;bottom:auto;max-width:70%;}}
+@media(max-width:600px){
+  .quest-dialog .guide-header {padding:10px 12px;gap:8px;}
+  .guide-header .guide-avatar {flex-basis:44px;width:44px;}
+  .quest-dialog .guide-inner {gap:6px;padding:10px;}
+  .quest-dialog .guide-prompts {flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;}
+  .quest-dialog .guide-prompts button {flex:0 0 auto;max-width:210px;min-height:44px;}
+  .quest-dialog .guide-transcript {max-height:24svh;min-height:115px;}
+  .quest-dialog .guide-header p {font-size:12px;}
+  .quest-dialog .guide-categories {gap:4px;}
+}
 @media(max-aspect-ratio:4/5){
   .studio-window-sky {left:41.4%;top:2.7%;width:17.2%;height:24%;}
   .studio-floor-light{clip-path:polygon(41% 33%,58% 33%,67% 43%,32% 43%);}
@@ -285,3 +326,13 @@
 @media(max-height:560px) and (min-aspect-ratio:4/5){.world-bubble.tour-bubble.quest-floating-panel{width:min(290px,40%);max-height:45%;}.world-bubble .tour-line p{font-size:13px;}.station-bubble.quest-floating-panel:not(.tour-bubble){width:min(265px,36%);max-height:66%;}.manual-guidance p{max-width:100%;}}
 @media(max-height:560px) and (min-aspect-ratio:4/5){.station-bubble.assigning-bubble.quest-floating-panel:not(.tour-bubble){max-height:41%;width:min(270px,37%);}}
 @media(prefers-reduced-motion:reduce){.studio-art,.studio-window-sky,.studio-window-sky i,.studio-floor-light,.studio-lamp-light{transition:none!important;}.recommend-audio button,.resume-pulse,.world-cat-ticket svg,.drag-ghost.team-card-sprite{animation:none!important;}}
+
+/* The lead retains his four walk poses when joining or being dragged with the team. */
+.world-team-person.assigned:not(.consulting) .team-card-sprite.person-2 {
+  animation:actor-walk .72s step-end 1,teammate-work 2.4s step-end .72s infinite;
+}
+.free-dragging .world-team-person.assigned:active .team-card-sprite.person-2,
+.drag-ghost.team-card-sprite.person-2 {animation:actor-walk .72s step-end infinite;}
+@media(prefers-reduced-motion:reduce){
+  .world-team-person.assigned .team-card-sprite.person-2,.drag-ghost.team-card-sprite.person-2 {animation:none!important;}
+}

@@ -73,7 +73,7 @@ with sync_playwright() as p:
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(BASE + "/quest", wait_until="networkidle")
+    page.goto(BASE + "/es/quest", wait_until="networkidle")
     cat = page.get_by_role("button", name="Hacer girar al gato", exact=False)
     page.get_by_role("button", name="Modo manual", exact=False).click(); page.get_by_role("button", name="Empezar", exact=False).click()
     cat.hover()

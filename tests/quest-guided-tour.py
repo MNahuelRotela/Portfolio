@@ -49,7 +49,7 @@ def setup(browser, lang, size, reduced=False):
     q = ctx.new_page()
     errors = []
     q.on("pageerror", lambda e: errors.append(str(e)))
-    q.goto(BASE + ("/quest" if lang=="es" else "/en/quest"), wait_until="networkidle")
+    q.goto(BASE + ("/es/quest" if lang=="es" else "/en/quest"), wait_until="networkidle")
     assert q.evaluate("tourProbe.contexts===0")
     assert q.evaluate("document.documentElement.scrollWidth===innerWidth")
     assert q.evaluate("document.createElement('canvas').getContext('webgl')===null")
@@ -65,7 +65,9 @@ def bonus(q, lang, label, audio=False):
     q.locator(".world-cat-ticket").click()
     p=q.locator(".cat-budget-bubble")
     expect(p).to_be_visible()
-    expect(p.get_by_role("link",name="Hablemos de un proyecto" if es else "Let’s talk about a project",exact=False)).to_have_attribute("href","mailto:nahuelmatiasrotela@gmail.com")
+    expect(p.get_by_role("link",name="Contactar por una oportunidad laboral" if es else "Discuss a job opportunity",exact=False)).to_have_attribute("href","mailto:nahuelmatiasrotela@gmail.com")
+    expect(p.get_by_role("heading",name="Contratá a Nahuel" if es else "Hire Nahuel")).to_be_visible()
+    assert p.locator(".budget-items a[target='_blank'][rel='noopener noreferrer']").count()==2
     assert p.locator("a[href='https://wa.me/34651361586']").count()==1
     assert p.locator("a[href='https://www.linkedin.com/in/nahuelrotela']").count()==1
     path=f"/cv/Nahuel_Rotela_CV_{lang.upper()}_2026.pdf"
@@ -107,6 +109,11 @@ def auto(browser, lang, size, voiced):
                 if beat.startswith("move-"):
                     assert q.locator(".world-drop-targets button").count()==1
                     snap(q,label+"-"+beat)
+                if beat=="settle-2" and voiced:
+                    lead=q.locator(".world-team-member .person-2")
+                    assert lead.count()==1
+                    frames=lead.evaluate("""e=>{const a=e.getAnimations().find(a=>a.animationName==='actor-walk');a.pause();const v=[0,180,360,540,719].map(t=>{a.currentTime=t;const s=getComputedStyle(e);return parseFloat(s.backgroundPositionX)*8/100;});a.play();return v;}""")
+                    assert frames==[1,2,3,4,4],frames
                 if beat=="spec-try" and voiced and not paused:
                     q.wait_for_function("tourRms()>.02",timeout=12000)
                     q.wait_for_timeout(650)

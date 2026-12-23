@@ -36,7 +36,7 @@ def drag(q,selector,dx,dy):
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=CHROME,args=["--disable-webgl","--disable-gpu"])
     c=b.new_context(viewport={"width":1440,"height":900});c.add_init_script(PROBE);q=c.new_page()
-    q.goto(BASE+"/quest",wait_until="networkidle")
+    q.goto(BASE+"/es/quest",wait_until="networkidle")
     q.get_by_role("button",name="Modo manual",exact=False).click()
     q.get_by_role("button",name="Silencio",exact=True).click()
     q.locator(".entry-start").click()
