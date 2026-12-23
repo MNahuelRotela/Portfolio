@@ -8,10 +8,14 @@ export class QuestAudio {
   private step = 0;
   private closed = false;
   private voices = new Set<OscillatorNode>();
+  private catBuffer: AudioBuffer | null = null;
+  private catSource: AudioBufferSourceNode | null = null;
+  private catLoad = new AbortController();
+  private lastEffect = 0;
   private readonly beat = 60 / 104;
 
-  constructor() {
-    this.context = new AudioContext();
+  constructor(context: AudioContext) {
+    this.context = context;
     this.master = this.context.createGain();
     this.master.gain.value = 0;
     this.master.connect(this.context.destination);
@@ -27,7 +31,7 @@ export class QuestAudio {
     await this.context.resume();
     if (this.closed) return;
     this.nextTime = this.context.currentTime + 0.06;
-    this.master.gain.setTargetAtTime(0.13, this.context.currentTime, 0.13);
+    this.master.gain.setTargetAtTime(0.30, this.context.currentTime, 0.13);
     this.intensity(level);
     this.schedule();
     this.timer = window.setInterval(() => this.schedule(), 100);
@@ -79,25 +83,40 @@ export class QuestAudio {
     (success ? [72,76,79] : [67,65]).forEach((midi, i) => this.note(midi, now + i * 0.09, 0.16, 'triangle', this.master, 0.17));
   }
 
+  effect(kind: 'step'|'typing'|'dialogue'|'arrival'|'test'|'celebrate') {
+    if(this.closed||this.context.state!=='running')return;
+    const now=this.context.currentTime;
+    if(now-this.lastEffect<0.085)return;
+    this.lastEffect=now;
+    const tones={step:[42],typing:[83,87],dialogue:[74],arrival:[60,64,67],test:[76,81],celebrate:[72,76,79,84]}[kind];
+    tones.forEach((midi,i)=>this.note(midi,now+0.01+i*0.065,kind==='step'?0.07:0.14,kind==='step'?'sine':'triangle',this.master,kind==='step'?0.12:0.13));
+  }
+
+  // Only enable this for an authorized local recording of the requested original.
+  async loadCatClip(path: string | null) {
+    if (!path || this.closed) return;
+    try {
+      const response=await fetch(path,{signal:this.catLoad.signal});
+      if(!response.ok)return;
+      const buffer=await this.context.decodeAudioData(await response.arrayBuffer());
+      if(!this.closed)this.catBuffer=buffer;
+    } catch { /* The visual gag still works if audio is unavailable. */ }
+  }
+
   catCue() {
-    if (this.closed || this.context.state !== 'running') return;
-    const now = this.context.currentTime + 0.02;
-    // Two moving formants make an original oo-ee-ah-eh-ah synth phrase.
-    const oscillator=this.context.createOscillator(), envelope=this.context.createGain();
-    const filters=[this.context.createBiquadFilter(),this.context.createBiquadFilter()];
-    oscillator.type='sawtooth';
-    const vowels=[[350,850,180],[300,2300,260],[800,1250,220],[470,1900,245],[800,1250,190]];
-    filters.forEach(f=>{f.type='bandpass';f.Q.value=5;oscillator.connect(f).connect(envelope);});
-    envelope.connect(this.master);envelope.gain.setValueAtTime(0.0001,now);
-    vowels.forEach(([f1,f2,pitch],i)=>{const at=now+i*0.115;filters[0].frequency.setTargetAtTime(f1,at,0.016);filters[1].frequency.setTargetAtTime(f2,at,0.016);oscillator.frequency.setTargetAtTime(pitch,at,0.024);envelope.gain.setTargetAtTime(0.28,at,0.012);envelope.gain.setTargetAtTime(0.025,at+0.082,0.012);});
-    envelope.gain.setTargetAtTime(0.0001,now+0.575,0.024);
-    this.voices.add(oscillator);oscillator.onended=()=>{this.voices.delete(oscillator);oscillator.disconnect();filters.forEach(f=>f.disconnect());envelope.disconnect();};
-    oscillator.start(now);oscillator.stop(now+0.68);
+    if (this.closed || this.context.state !== 'running' || !this.catBuffer || this.catSource) return;
+    const source=this.context.createBufferSource(), gain=this.context.createGain();
+    source.buffer=this.catBuffer;gain.gain.value=0.4;source.connect(gain).connect(this.master);
+    this.catSource=source;
+    source.onended=()=>{this.catSource=null;source.disconnect();gain.disconnect();};
+    source.start(0,0,Math.min(this.catBuffer.duration,1.5));
   }
 
   stop() {
     if (this.closed) return;
     this.closed = true;
+    this.catLoad.abort();
+    this.catSource?.stop();
     window.clearInterval(this.timer);
     this.master.gain.setTargetAtTime(0, this.context.currentTime, 0.04);
     window.setTimeout(() => { void this.context.close().catch(() => {}); }, 130);

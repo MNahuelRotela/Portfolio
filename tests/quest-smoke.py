@@ -14,20 +14,24 @@ with sync_playwright() as p:
   ctx=browser.new_context(viewport={'width':1440,'height':1000},color_scheme='dark',accept_downloads=True)
   ctx.add_init_script(probe);page=ctx.new_page();errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
   page.goto(base,wait_until='networkidle');snap(page,'home-es-desktop');assert page.evaluate('!document.createElement("canvas").getContext("webgl")');print('NO WEBGL')
-  expect(page.get_by_role('link',name='CV en español ↓')).to_be_visible();expect(page.get_by_role('link',name='Ver proyectos ↘')).to_be_visible();print('HOME',monitor(page))
+  expect(page.get_by_role('link',name='CV en español ↓')).to_be_visible();expect(page.get_by_role('link',name='Ver portfolio clásico ↘')).to_be_visible();print('HOME',monitor(page))
   page.get_by_role('link',name='Entrar al estudio',exact=False).click();page.wait_for_url('**/quest');page.wait_for_load_state('networkidle');snap(page,'map-es-desktop',True)
   assert monitor(page)['audio']==0;assert not any('quest-audio' in d['name'] for d in page.evaluate('performance.getEntriesByType("resource")'))
+  expect(page.get_by_role('button',name='Jugar con sonido',exact=True)).to_be_visible()
+  page.get_by_role('button',name='Jugar en silencio',exact=True).focus();page.keyboard.press('Enter');expect(page.locator('.sound-welcome')).not_to_be_visible();assert monitor(page)['audio']==0
   release=page.get_by_role('button',name='Aprobar entrega simulada',exact=False);expect(release).to_be_disabled();count(page,0)
   cat=page.get_by_role('button',name='Hacer girar al gato',exact=False);cat.hover();expect(page.locator('.cat-sprite')).to_have_class('cat-sprite spinning');assert monitor(page)['audio']==0;expect(page.locator('.cat-sprite')).not_to_have_class('cat-sprite spinning',timeout=3000);print('SILENT CAT HOVER OK')
+  press(page,'1. Discovery + SDD')
   press(page,'Implementar primero');text(page,'Probá otra decisión');expect(page.locator('.mission-trace [data-status="alarm"]')).to_have_count(1);snap(page,'error-es')
   press(page,'Acordar fórmula');count(page,1);expect(page.locator('.mission-trace [data-status="alarm"]')).to_have_count(0)
   press(page,'Siguiente estación');press(page,'Crear un job');count(page,2)
   press(page,'Siguiente estación');press(page,'Acotar contexto');count(page,3)
-  press(page,'Siguiente estación');press(page,'Convocar refuerzos');expect(page.locator('.map-reinforcements img')).to_have_count(2)
-  page.locator('#assign-0').select_option('1');text(page,'Esa asignación expone');expect(page.locator('.mission-trace [data-status="alarm"]')).to_have_count(1)
-  for i in range(3):page.locator(f'#assign-{i}').select_option(str(i))
+  press(page,'Siguiente estación');press(page,'Convocar refuerzos');expect(page.locator('.map-reinforcements .team-actor')).to_have_count(2)
+  page.locator('.team-drag-card').nth(1).focus();page.keyboard.press('Enter');page.locator('[data-team-task="0"] .team-drop').click();text(page,'Esa asignación expone');expect(page.locator('.mission-trace [data-status="alarm"]')).to_have_count(1)
+  for i in range(3):
+    page.locator('.team-drag-card').nth(i).click();page.locator(f'[data-team-task="{i}"] .team-drop').click()
   text(page,'El dev en formación te llama');count(page,3);press(page,'Hacer el cambio por él');text(page,'sigo sin entender');press(page,'Reproducir juntos');count(page,4);expect(page.locator('.map-reinforcements')).to_have_class('map-reinforcements working');snap(page,'team-es-desktop',True)
-  press(page,'Siguiente estación');press(page,'Ejecutar comprobaciones');expect(page.locator('.quest-checks .pass')).to_have_count(4);count(page,5);expect(release).to_be_enabled();press(page,'Aprobar entrega simulada');text(page,'RELEASE SIMULADO OK');text(page,'Deploy rescatado');snap(page,'complete-es',True)
+  press(page,'Siguiente estación');press(page,'Ejecutar comprobaciones');expect(page.locator('.quest-checks .pass')).to_have_count(4);count(page,5);expect(release).to_be_enabled();press(page,'Aprobar entrega simulada');text(page,'RELEASE SIMULADO OK');snap(page,'complete-es',True)
   press(page,'Preguntale a Nahue');d=page.get_by_role('dialog');expect(d).to_be_visible()
   inp=page.get_by_label('Tu pregunta')
   for question,answer in [('¿Cómo usás SDD?','Convierto discovery'),('pizza marciana','No tengo una respuesta preparada'),('¿Cuál es tu salario?','No tengo una respuesta preparada'),('¿Cómo trabajás con PostgreSQL?','Trabajo con modelado')]:
@@ -40,6 +44,8 @@ with sync_playwright() as p:
   page.mouse.move(0,0);expect(page.locator('.cat-sprite')).not_to_have_class('cat-sprite spinning',timeout=3000);cat.focus();expect(page.locator('.cat-sprite')).to_have_class('cat-sprite spinning');page.keyboard.press('Enter');assert monitor(page)['audio']==1
   press(page,'Silenciar');page.wait_for_function("__labs.context.state==='closed'");assert page.evaluate("localStorage.getItem('nr-quest-sound')")=='off';print('AUDIO',monitor(page))
   press(page,'Sofi');expect(page.locator('#sofi-tip')).to_be_visible();page.get_by_role('link',name='EN',exact=True).click();page.wait_for_url('**/en/quest');page.wait_for_load_state('networkidle');assert monitor(page)['audio']==0;snap(page,'map-en-desktop',True)
+  expect(page.get_by_role('button',name='Play with sound',exact=True)).to_be_visible()
+  page.get_by_role('button',name='Play with sound',exact=True).focus();page.keyboard.press('Enter');expect(page.get_by_role('button',name='Mute',exact=True)).to_be_visible();assert monitor(page)['audio']==1;press(page,'Mute');page.wait_for_function("__labs.context.state==='closed'")
   page.get_by_role('button',name='1. Discovery + SDD',exact=False).focus();page.keyboard.press('ArrowRight');expect(page.get_by_role('button',name='2. Architecture',exact=False)).to_have_attribute('aria-pressed','true');page.keyboard.press('End');expect(page.get_by_role('button',name='5. Tests + delivery',exact=False)).to_have_attribute('aria-pressed','true')
   press(page,'Ask Nahuel');page.get_by_label('Your question').fill('How do you use MCP?');page.get_by_role('button',name='Ask',exact=True).click();expect(page.get_by_role('dialog').get_by_text('To connect authorized context',exact=False)).to_be_visible();page.keyboard.press('Escape');assert not errors,errors;print('DESKTOP ES/EN PASS, zero page errors');ctx.close()
   for w in [390,320,768,1024,1440,1920]:
@@ -48,11 +54,11 @@ with sync_playwright() as p:
     if w==390:snap(q,'home-en-mobile')
     q.goto(base+'/en/quest',wait_until='networkidle');assert q.evaluate('document.documentElement.scrollWidth===innerWidth'),f'quest overflow {w}'
     if w==390:
-      snap(q,'map-en-mobile',True);cat=q.get_by_role('button',name='Make Oo Ee A E A Cat spin');cat.tap();expect(q.locator('.cat-sprite')).to_have_class('cat-sprite spinning');assert q.locator('.cat-sprite').evaluate('(e)=>getComputedStyle(e).animationName')=='none';assert monitor(q)['audio']==0
+      snap(q,'map-en-mobile',True);q.get_by_role('button',name='Play in silence',exact=True).tap();assert monitor(q)['audio']==0;cat=q.get_by_role('button',name='Make Oo Ee A E A Cat spin');cat.tap();expect(q.locator('.cat-sprite')).to_have_class('cat-sprite spinning');assert q.locator('.cat-sprite').evaluate('(e)=>getComputedStyle(e).animationName')=='none';assert monitor(q)['audio']==0
     press(q,'Ask Nahuel');assert q.evaluate('document.documentElement.scrollWidth===innerWidth'),f'dialog overflow {w}'
     if w==390:snap(q,'guide-en-mobile')
     print('viewport',w,'OK');c.close()
-  c=browser.new_context(java_script_enabled=False, viewport={'width':390,'height':844});q=c.new_page();q.goto(base);expect(q.get_by_role('link',name='CV en español ↓')).to_be_visible();expect(q.get_by_role('link',name='EN',exact=True)).to_be_visible();expect(q.get_by_role('link',name='Ver proyectos ↘')).to_be_visible();q.get_by_role('link',name='Entrar al estudio',exact=False).click();expect(q.get_by_role('link',name='Portfolio directo',exact=False).first).to_be_visible();print('NO JS links OK');c.close()
+  c=browser.new_context(java_script_enabled=False, viewport={'width':390,'height':844});q=c.new_page();q.goto(base);expect(q.get_by_role('link',name='CV en español ↓')).to_be_visible();expect(q.get_by_role('link',name='EN',exact=True)).to_be_visible();expect(q.get_by_role('link',name='Ver portfolio clásico ↘')).to_be_visible();q.get_by_role('link',name='Entrar al estudio',exact=False).click();expect(q.get_by_role('link',name='Portfolio directo',exact=False).first).to_be_visible();print('NO JS links OK');c.close()
   c=browser.new_context();q=c.new_page();q.goto(base+'/en');q.get_by_role('link',name='My AI workflow').click();press(q,'Run checks');expect(q.locator('.lab-checks .pass')).to_have_count(4);print('ENGINEERING LAB unchanged');
   for lang,h in [('ES','1cb1a14dc7e543b28fa6e40191e9cd4b5b107ce92b372ccec31978d663bbfe3d'),('EN','888e4394eed4fca2c6dfa915ddc62b7b84744eaf5d71ab661f3dde8a9502048b')]:
     r=c.request.get(base+f'/cv/Nahuel_Rotela_CV_{lang}_2026.pdf');assert r.ok;assert hashlib.sha256(r.body()).hexdigest()==h;print('CV',lang,'exact match');

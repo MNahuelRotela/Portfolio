@@ -92,13 +92,16 @@ export default function Portfolio({ language }: { language: Language }) {
         <nav className="mobile-nav" aria-label={es ? "Accesos rápidos" : "Quick links"}><a href="#work">{t.nav.work}</a><a href="#ai-workflow">AI Engineering</a><a href="#experience">{t.nav.experience}</a><a href="#contact">{c.contact}</a></nav>
       </header>
       <main id="top">
-        <section className="hero shell" aria-labelledby="main-title">
+        <section className="hero shell entrance-hero" aria-labelledby="main-title">
+          <div className="entrance-heading"><p className="eyebrow">{es?"NAHUEL MATÍAS ROTELA / ELEGÍ TU EXPERIENCIA":"NAHUEL MATÍAS ROTELA / CHOOSE YOUR EXPERIENCE"}</p><p className="entrance-caption">{es?"Dos formas de conocer mi trabajo. La misma ingeniería.":"Two ways to explore my work. The same engineering."}</p></div>
+          <div className="mobile-direct-entry"><a href="#work">{es?"Portfolio clásico":"Classic portfolio"} ↘</a><a href={cvPath(language)} download>{es?"CV (PDF)":"CV (PDF)"} ↓</a></div>
           <div className="hero-main">
             <div className="hero-text">
+              <span className="entrance-mode">02 / {es?"Modo clásico":"Classic mode"}</span>
               <p className="eyebrow hero-role">{c.role}</p>
               <h1 id="main-title">{c.headline.slice(0, 2).join(" ")}<br/><span>{c.headline.slice(2).join(" ")}</span></h1>
               <p className="hero-intro">{c.intro}</p>
-              <div className="hero-actions"><a className="button primary" href="#work">{c.work} <span>↘</span></a><a className="button secondary" href="#ai-workflow">{c.workflow}</a><a className="cv-link" href={cvPath(language)} download>{c.cv} ↓</a></div>
+              <div className="hero-actions"><a className="button primary" href="#work">{es?"Ver portfolio clásico":"View classic portfolio"} <span>↘</span></a><a className="button secondary" href="#ai-workflow">{c.workflow}</a><a className="cv-link" href={cvPath(language)} download>{c.cv} ↓</a></div>
               {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Direct navigation also works without JavaScript. */}
               <a className="mobile-quest-link" href={es ? "/quest" : "/en/quest"}>{es ? "Jugar Developer Quest" : "Play Developer Quest"} →</a>
               <p className="hero-location"><span aria-hidden="true" className="location-dot"/>{c.availability}</p>
@@ -109,12 +112,13 @@ export default function Portfolio({ language }: { language: Language }) {
                 <img className="invitation-room" src="/quest/studio-preview.webp" width={660} height={440} alt="" fetchPriority="high" decoding="async" />
                 <img className="invitation-avatar" src="/quest/nahuel-avatar.webp" width={182} height={400} alt="" decoding="async" />
                 {/* eslint-enable @next/next/no-img-element */}
-                <span className="invitation-kicker"><i/> NR / DEVELOPER QUEST</span>
+                <span className="invitation-kicker"><i/> 01 / {es?"MODO INTERACTIVO":"INTERACTIVE MODE"}</span>
                 <span className="invitation-coordinates">01 — STUDIO</span>
               </div>
               <figcaption>
-                <p className="invitation-quote">{es ? "¿Venís por el CV? No hace falta vencer a un jefe final." : "Here for the CV? No boss fight required."}</p>
-                <p>{es ? "O recorré mi estudio y descubrí cómo trabajo, de la primera especificación a producción." : "Or explore my studio and see how I work, from the first spec to production."}</p>
+                <h2 className="invitation-title">Developer Quest<span>.</span></h2>
+                <p className="invitation-quote">{es ? "Un deploy en peligro. Un equipo. Y un gato que quiere aprobar el PR." : "A deploy in danger. A team. And a cat who wants to approve the PR."}</p>
+                <p>{es ? "Jugá la historia o mirala en modo automático. ¿Venís por el CV? No hace falta vencer a un jefe final." : "Play the story or watch it in auto mode. Here for the CV? No boss fight required."}</p>
                 {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Direct navigation also works without JavaScript. */}
                 <a className="quest-enter" href={es ? "/quest" : "/en/quest"}><span><small>{es ? "Experiencia opcional · 5 estaciones" : "Optional experience · 5 stations"}</small><strong>{es ? "Entrar al estudio" : "Enter the studio"}</strong></span><b aria-hidden="true">→</b></a>
                 <small className="invitation-credit">{es ? "Avatar basado en mi aspecto real · arte generado con IA" : "Avatar based on my appearance · AI-generated artwork"}</small>
