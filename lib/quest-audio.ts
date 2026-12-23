@@ -120,9 +120,11 @@ export class QuestAudio {
   }
 
   async narrate(path:string, onEnd:()=>void) {
-    if(this.closed||this.context.state!=='running')return;
+    if(this.closed||this.context.state!=='running'){onEnd();return;}
     this.cancelNarration();
     const request=new AbortController();this.narrationRequest=request;
+    // A stalled asset must never freeze an automatic story beat.
+    const deadline=window.setTimeout(()=>{if(this.narrationRequest!==request)return;request.abort();this.narrationRequest=null;onEnd();},8000);
     try {
       const response=await fetch(path,{signal:request.signal});
       if(!response.ok)throw new Error('Narration unavailable');
@@ -140,7 +142,8 @@ export class QuestAudio {
         onEnd();
       };
       source.start();
-    }catch{if(!request.signal.aborted)onEnd();}
+    }catch{if(!request.signal.aborted){this.narrationRequest=null;onEnd();}}
+    finally{window.clearTimeout(deadline);}
   }
 
   cue(success: boolean) {

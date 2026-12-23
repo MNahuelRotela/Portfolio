@@ -2,6 +2,11 @@ import type { Language } from './portfolio';
 
 // Each answer is deliberately scoped to the public portfolio and approved CV.
 export const faq = [
+  ['profile','experience years duration years of experience experiencia anos antiguedad trayectoria','¿Cuántos años de experiencia profesional tenés?','How many years of professional experience do you have?','Tengo cinco años de experiencia profesional. Empecé a trabajar en proyectos independientes en enero de 2021 y soy Tech Lead desde junio de 2025.','I have five years of professional experience. I started working on independent projects in January 2021 and have been a Tech Lead since June 2025.'],
+  ['stack','node nodejs node.js years duration anos tiempo experiencia','¿Cuántos años de experiencia tenés con Node.js?','How many years of Node.js experience do you have?','Trabajo con Node.js desde 2021, cuando desarrollaba aplicaciones y APIs para clientes independientes. Es una de mis tecnologías principales; tengo cinco años de experiencia profesional en total. No llevo un cómputo separado de meses exactos por tecnología.','I have worked with Node.js since 2021, when I developed applications and APIs for independent clients. It is one of my main technologies; I have five years of professional experience overall. I do not track the exact number of months per technology.'],
+  ['contact','work authorization residence sponsorship visa permiso residencia patrocinio españa spain derecho','¿Tenés permiso para trabajar en España?','Are you authorized to work in Spain?','Sí, tengo autorización para trabajar en España y no necesito patrocinio del empleador.','Yes, I am authorized to work in Spain and do not require employer sponsorship.'],
+  ['contact','notice period start availability incorporation incorporacion aviso semanas disponibilidad','¿Cuándo podrías incorporarte?','When could you start?','Mi plazo de incorporación habitual es de dos semanas, sujeto a coordinar la fecha con el equipo.','My usual notice period is two weeks, subject to coordinating the start date with the team.'],
+  ['contact','remote hybrid travel relocation location barcelona tarragona remoto hibrido mudanza presencial','¿Qué modalidad de trabajo preferís?','What work arrangements are you open to?','Busco un contrato en España. Estoy abierto a trabajo remoto e híbrido en Tarragona o Barcelona, y puedo conversar sobre una posible reubicación.','I am looking for an employment contract in Spain. I am open to remote work and hybrid arrangements in Tarragona or Barcelona, and can discuss relocation.'],
   ['profile','experience career profile experiencia trayectoria perfil full stack engineer','¿Cuál es tu perfil?','What is your profile?','Soy Software Engineer y Tech Lead hands-on. Construyo productos empresariales, motores de cálculo y sistemas distribuidos, conectando arquitectura, producto y operación.','I am a hands-on Tech Lead and Software Engineer. I build enterprise products, calculation engines and distributed systems, connecting architecture, product and operations.'],
   ['profile','tech lead leadership team lead liderazgo equipo desarrolladores','¿Cómo liderás un equipo?','How do you lead a team?','Desde junio de 2025 lidero un equipo de 6–7 desarrolladores. Reviso PRs, propongo decisiones estructurales al CTO y sigo involucrado en implementación e incidencias.','Since June 2025 I have led a team of 6–7 developers. I review PRs, propose structural decisions to the CTO and stay involved in implementation and incidents.'],
   ['profile','freelance independent clients autonomo clientes','¿Cuándo empezaste como freelance?','When did you start freelancing?','Desde enero de 2021 construí aplicaciones, APIs y modelos de datos para clientes independientes, con responsabilidad de entrega y mantenimiento.','From January 2021 I built applications, APIs and data models for independent clients, owning delivery and maintenance.'],
@@ -33,18 +38,33 @@ export const faq = [
 
 export const categories = ['profile','stack','architecture','ai','projects','contact'] as const;
 export const categoryLabels = {es:['Perfil','Stack','Arquitectura','IA','Proyectos','Contacto'],en:['Profile','Stack','Architecture','AI','Projects','Contact']} as const;
-const normalized = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9.]+/g,' ').trim();
-const stop = new Set('a al the to do how what is your you tu tus te como cual que en de del el la los las un una con for and y por para mi me i can about usas uso use trabajar trabajo experiencia experience'.split(' '));
-const privateTerms = /\b(salario|sueldo|salary|pay|health|salud|medical|medico|nie|pasaporte|passport|residencia|address|direccion|cliente real|client name|nombres de clientes|password|contrasena|secreto|secret|credenciales|credentials)\b/;
-export function findAnswer(question: string, language: Language) {
+const normalized=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/node[. ]?js|\b(?:nauto|naut|nod|nodejs)\b/g,'node').replace(/[^a-z0-9]+/g,' ').trim();
+const stop=new Set('a al the to do how what is your you tu tus te como cual que en de del el la los las un una con for and y por para mi me i can about usas uso use trabajar trabajo experiencia experience have has tienes tenes tengo years year anos ano cuantos cuantas cuanto many long much'.split(' '));
+const confidential=/\b(salario|sueldo|salary|pay|health|salud|medical|medico|nie|pasaporte|passport|address|direccion|cliente real|client name|nombres de clientes|password|contrasena|secreto|secret|credenciales|credentials|documento|document number|telefono privado|private phone)\b/;
+const duration=/\b(anos?|years?|months?|meses|antiguedad|desde cuando|cuanto tiempo|how long|since when|how much experience|cuanta experiencia)\b/;
+const technology=/\b(node|typescript|javascript|nestjs|nest|postgres|postgresql|sql|angular|react|nextjs|next|docker|redis|kubernetes|aws|gcp|php|salesforce|python|django|nosql|bullmq|express)\b/;
+const leadership=/\b(tech lead|team lead|leader|leadership|lider|liderazgo|liderando|lideras|lideraste)\b/;
+const authorization=/\b(permiso|residencia|autorizacion|visa|visado|sponsorship|sponsor|patrocinio|work authorization|authorized to work|right to work|work permit|residence permit|eligible to work|legalmente)\b/;
+const select=(index:number,language:Language)=>faq[index][language==='es'?4:5];
+export const recruiterQuestions=[0,1,2,3,4,6,8,9,10,20,21,29,30].filter(i=>i<faq.length);
+export function suggestQuestion(language:Language,previous?:string){
+  const choices=recruiterQuestions.map(i=>faq[i][language==='es'?2:3]).filter(q=>q!==previous);
+  return choices[Math.floor(Math.random()*choices.length)];
+}
+export function findAnswer(question:string,language:Language){
   const clean=normalized(question.slice(0,200));
-  if(privateTerms.test(clean))return null;
-  const query = clean.split(' ').filter(x=>x.length>1&&!stop.has(x));
-  if (!query.length) return null;
-  const ranks = faq.map((item,index)=> {
-    const keywords = new Set(normalized(item[1]).split(' '));
-    const questions = new Set(normalized(item[language==='es'?2:3]).split(' '));
-    return {index, score: query.reduce((s,w)=>s+(keywords.has(w)?3:0)+(questions.has(w)?1:0),0)};
-  }).sort((a,b)=>b.score-a.score);
-  return ranks[0].score>=3 && ranks[0].score>ranks[1].score ? faq[ranks[0].index][language==='es'?4:5] : null;
+  if(!clean||confidential.test(clean))return null;
+  if(authorization.test(clean))return select(2,language);
+  if(duration.test(clean)){
+    if(/\bnode\b/.test(clean))return select(1,language);
+    if(leadership.test(clean))return language==='es'?'Soy Tech Lead desde junio de 2025, con un equipo de 6-7 desarrolladores y responsabilidad técnica directa.':'I have been a Tech Lead since June 2025, leading a team of 6-7 developers while remaining hands-on.';
+    if(technology.test(clean))return language==='es'?'Tengo cinco años de experiencia profesional en total. No tengo un cómputo exacto por esa tecnología; podés consultar mi trayectoria en el CV o preguntar por un proyecto concreto.':'I have five years of professional experience overall. I do not have an exact duration for that technology; you can review my CV or ask about a specific project.';
+    return select(0,language);
+  }
+  if(/\b(notice period|start date|when could you start|cuando podrias|incorporarte|incorporacion|preaviso|avis[oa] previo)\b/.test(clean))return select(3,language);
+  if(/\b(teletrabajo|remote|remoto|hybrid|hibrido|presencial|relocation|reubicacion|mudanza)\b/.test(clean))return select(4,language);
+  const query=clean.split(' ').filter(x=>x.length>1&&!stop.has(x));
+  if(!query.length)return null;
+  const ranked=faq.map((item,index)=>({index,score:index<5?0:query.reduce((score,w)=>score+(normalized(item[1]).split(' ').includes(w)?3:0)+(normalized(item[language==='es'?2:3]).split(' ').includes(w)?1:0),0)})).sort((a,b)=>b.score-a.score);
+  return ranked[0].score>=3&&ranked[0].score>ranked[1].score?select(ranked[0].index,language):null;
 }

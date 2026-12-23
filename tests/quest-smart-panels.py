@@ -48,7 +48,7 @@ with sync_playwright() as p:
         panel.locator(".panel-reset").click();expect(button(q,"Pausar")).to_be_visible()
         button(q,"Pausar").click()
         button(q,"Sofi, guía").click();card=q.locator(".character-card:visible");expect(card).to_be_visible();line=card.locator("p").inner_text()
-        button(q,"Sofi, guía").click();assert card.locator("p").inner_text()!=line
+        q.wait_for_timeout(600);button(q,"Sofi, guía").click();assert card.locator("p").inner_text()!=line
         card.get_by_role("button",name="Cerrar diálogo").click()
         if w==1440:
             button(q,"4. Liderazgo").click();button(q,"Convocar refuerzos").click()

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Language } from '../content/portfolio';
 import { questCopy } from '../content/quest';
-import { faq, categories, categoryLabels, findAnswer } from '../content/quest-faq';
+import { faq, categories, categoryLabels, findAnswer, suggestQuestion } from '../content/quest-faq';
 
 type Message = { question: string; answer: string };
 export default function QuestGuide({ language, home, cv, onClose }: { language: Language; home: string; cv: string; onClose: () => void }) {
@@ -12,6 +12,7 @@ export default function QuestGuide({ language, home, cv, onClose }: { language: 
   const [category, setCategory] = useState<(typeof categories)[number]>('profile');
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
+  const [lastSuggestion,setLastSuggestion] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
   useEffect(() => { const el=dialog.current; if(el&&!el.open) el.showModal(); return () => { if(el?.open) el.close(); }; }, []);
@@ -23,6 +24,7 @@ export default function QuestGuide({ language, home, cv, onClose }: { language: 
     setInput('');
   }
   function submit(e: FormEvent) { e.preventDefault(); ask(input); }
+  function suggest(){const q=suggestQuestion(language,lastSuggestion);setLastSuggestion(q);setInput(q);}
   function close() { dialog.current?.close(); onClose(); }
   return <dialog ref={dialog} className="quest-dialog" onCancel={e=>{e.preventDefault();close();}} aria-labelledby="guide-title">
     <div className="guide-header">
@@ -36,7 +38,7 @@ export default function QuestGuide({ language, home, cv, onClose }: { language: 
       <div className="guide-transcript" ref={transcript} role="log" aria-live="polite" aria-label={es?'Conversación':'Conversation'} tabIndex={0}>
         <p className="guide-message">{t.welcome}</p>{messages.map((m,i)=><div key={i}><p className="guide-question">{m.question}</p><p className="guide-message">{m.answer}</p></div>)}
       </div>
-      <form className="guide-form" onSubmit={submit}><label htmlFor="guide-question">{t.question}</label><div><input id="guide-question" value={input} onChange={e=>setInput(e.target.value)} maxLength={200} placeholder={t.placeholder} autoComplete="off"/><button className="quest-primary" disabled={!input.trim()}>{t.send}</button></div></form>
+      <form className="guide-form" onSubmit={submit}><label htmlFor="guide-question">{t.question}</label><button type="button" className="guide-dice" onClick={suggest} aria-label={es?"Sugerir pregunta":"Suggest a question"}>{"\uD83C\uDFB2"} {es?"Sugerir pregunta":"Suggest a question"}</button><div><input id="guide-question" value={input} onChange={e=>setInput(e.target.value)} maxLength={200} placeholder={t.placeholder} autoComplete="off"/><button className="quest-primary" disabled={!input.trim()}>{t.send}</button></div></form>
       <div className="guide-links"><a href={cv} download>{t.cv} ↓</a><a href={`${home}#contact`}>{es?'Contacto':'Contact'} ↗</a><button type="button" onClick={()=>{setMessages([]);setInput('');}}>{t.clear}</button></div>
     </div>
   </dialog>;
