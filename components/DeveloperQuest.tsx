@@ -73,6 +73,7 @@ export default function DeveloperQuest({ language }: { language: Language }) {
   const catTimer = useRef<number | undefined>(undefined);
   const checkTimer = useRef<number | undefined>(undefined);
   const lastCat = useRef(0);
+  const pendingCat = useRef(false);
   const audio = useRef<QuestAudio | null>(null);
   const startingContext = useRef<AudioContext | null>(null);
   const pending = useRef(false);
@@ -95,7 +96,7 @@ export default function DeveloperQuest({ language }: { language: Language }) {
   useEffect(() => {
     mounted.current = true;
     try { setSavedSound(localStorage.getItem(soundKey)==='on'); } catch {}
-    function stop() { audioRequest.current++; audio.current?.stop(); audio.current=null; const context=startingContext.current;startingContext.current=null;if(context)void context.close().catch(()=>{});pending.current=false; if(mounted.current){setSound(false);setSoundStarting(false);} }
+    function stop() { pendingCat.current=false; audioRequest.current++; audio.current?.stop(); audio.current=null; const context=startingContext.current;startingContext.current=null;if(context)void context.close().catch(()=>{});pending.current=false; if(mounted.current){setSound(false);setSoundStarting(false);} }
     function hide() { setHidden(document.hidden);if (document.hidden) stop(); }
     function full() {setFullscreen(document.fullscreenElement===stage.current);}
     window.addEventListener('pagehide',stop);
@@ -106,7 +107,7 @@ export default function DeveloperQuest({ language }: { language: Language }) {
   useEffect(() => { currentLevel.current=level;audio.current?.intensity(level); },[level]);
 
   function chooseSilence(restoreFocus=false) {
-    audioRequest.current++; pending.current=false; audio.current?.stop(); audio.current=null;
+    audioRequest.current++; pendingCat.current=false; pending.current=false; audio.current?.stop(); audio.current=null;
     const context=startingContext.current;startingContext.current=null;if(context)void context.close().catch(()=>{});
     setSound(false);setSoundStarting(false);setSavedSound(false);setSoundChosen(true);setAudioError(false);
     try{localStorage.setItem(soundKey,'off');}catch{}
@@ -131,9 +132,10 @@ export default function DeveloperQuest({ language }: { language: Language }) {
       await Promise.race([engine.loadCatClip(originalCatClip), deadline]);
       if(!mounted.current||request!==audioRequest.current){engine.stop();return;}
       setSound(true);setSavedSound(true);setSoundChosen(true);try{localStorage.setItem(soundKey,'on');}catch{}
+      if(pendingCat.current){pendingCat.current=false;lastCat.current=Date.now();window.clearTimeout(catTimer.current);setCatSpin(true);engine.catCue();catTimer.current=window.setTimeout(()=>setCatSpin(false),1700);}
       if(restoreFocus)requestAnimationFrame(()=>soundButton.current?.focus({preventScroll:true}));
     } catch {
-      if(request===audioRequest.current){audio.current?.stop();audio.current=null;startingContext.current=null;setAudioError(true);setSound(false);setSoundChosen(false);}
+      if(request===audioRequest.current){pendingCat.current=false;audio.current?.stop();audio.current=null;startingContext.current=null;setAudioError(true);setSound(false);setSoundChosen(false);}
       if(context&&context.state!=='closed')void context.close().catch(()=>{});
     } finally {window.clearTimeout(timeout);if(request===audioRequest.current){pending.current=false;setSoundStarting(false);} }
   }
@@ -187,7 +189,7 @@ export default function DeveloperQuest({ language }: { language: Language }) {
   function spinCat() {
     const now=Date.now(); if(now-lastCat.current<2000)return;
     lastCat.current=now;setCatSpin(true);
-    if(sound)audio.current?.catCue();
+    if(sound)audio.current?.catCue();else if(pending.current)pendingCat.current=true;
     catTimer.current=window.setTimeout(()=>setCatSpin(false),1700);
   }
   const autoStep=useRef<()=>void>(()=>{});
@@ -237,7 +239,7 @@ export default function DeveloperQuest({ language }: { language: Language }) {
       <nav className="studio-controls" aria-label={es?'Controles del juego':'Game controls'}>
         <a className="studio-tool studio-exit" href={home} aria-label={t.back} title={t.back}>← <span>{es?'Portfolio':'Portfolio'}</span></a>
         <div className="studio-tools-right">
-          <button ref={soundButton} type="button" className={`studio-tool ${sound?'tool-active':''}`} aria-pressed={sound} aria-label={sound||soundStarting?t.off:t.on} title={sound||soundStarting?t.off:t.on} onClick={()=>{if(sound||soundStarting)chooseSilence();else void enableSound();}}><SoundIcon muted={!sound}/></button>
+          <button ref={soundButton} type="button" className={`studio-tool ${sound?'tool-active':''}`} aria-pressed={sound} aria-label={soundStarting?(es?'Cancelar carga de sonido':'Cancel sound loading'):sound?t.off:t.on} title={soundStarting?(es?'Cargando sonido…':'Loading sound…'):sound?t.off:t.on} onClick={()=>{if(sound||soundStarting)chooseSilence();else void enableSound();}}><SoundIcon muted={!sound}/></button>
           <button className={`studio-tool ${auto==='playing'?'tool-active':''}`} aria-label={auto==='playing'?(es?'Pausar':'Pause'):auto==='paused'?(es?'Reanudar':'Resume'):(es?'Auto / historia':'Auto / story')} onClick={()=>{setSoundChosen(true);setLogOpen(false);setSofi(false);setDialogOpen(true);setAuto(auto==='playing'?'paused':'playing');}}>{auto==='playing'?'Ⅱ': '▶'} <span>{auto==='playing'?(es?'Pausa':'Pause'):auto==='paused'?(es?'Seguir':'Resume'):'Auto'}</span></button>
           {auto!=='manual'&&<button className="studio-tool" aria-label="Manual" title="Manual" onClick={()=>setAuto('manual')}>■</button>}
           <button className="studio-tool studio-fullscreen" aria-label={fullscreen?(es?'Salir de pantalla completa':'Exit fullscreen'):(es?'Pantalla completa':'Fullscreen')} title={fullscreen?(es?'Salir de pantalla completa':'Exit fullscreen'):(es?'Pantalla completa':'Fullscreen')} onClick={()=>void toggleFullscreen()}>⛶</button>
