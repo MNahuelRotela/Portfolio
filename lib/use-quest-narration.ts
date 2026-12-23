@@ -6,15 +6,17 @@ import type { QuestAudio } from './quest-audio';
 export type NarrationKey = keyof typeof lines.es;
 
 export type CharacterSpeech = {path:string;line:string;id:number};
-export function useQuestNarration({language, key, sound, enabled, paused, idle, audio, character, cardOpen, tour}: {
+export function useQuestNarration({language, key, sound, enabled, paused, idle, audio, character, cardOpen, tour, skipKey=false}: {
   language:Language;key:NarrationKey;sound:boolean;enabled:boolean;paused:boolean;
   idle:NarrationKey|null;audio:RefObject<QuestAudio|null>;
   character:CharacterSpeech|null;cardOpen:boolean;
   tour:{id:string;path?:string}|null;
+  skipKey?:boolean;
 }) {
   const [caption,setCaption]=useState('');
   const [activity,setActivity]=useState(0);
   const [speaking,setSpeaking]=useState(false);
+  const [completedKey,setCompletedKey]=useState<NarrationKey|null>(null);
   const delivered=useRef<string|null>(null);
   const hintDelivered=useRef<string|null>(null);
   const tourProgress=useRef<{id:string;finished:boolean}|null>(null);
@@ -26,7 +28,7 @@ export function useQuestNarration({language, key, sound, enabled, paused, idle, 
   const notifyActivity=()=>setActivity(value=>value+1);
   useEffect(()=>{
     if(!sound||!enabled||paused){audio.current?.cancelNarration();setCaption('');setSpeaking(false);delivered.current=null;return;}
-    if(cardOpen||tour)return;
+    if(cardOpen||tour||skipKey)return;
     if(delivered.current===key)return;
     const engine=audio.current;
     let active=true;
@@ -34,13 +36,14 @@ export function useQuestNarration({language, key, sound, enabled, paused, idle, 
     const timer=window.setTimeout(()=>{
       if(!active)return;
       delivered.current=key;
+      setCompletedKey(null);
       setCaption(line);
       setSpeaking(true);
-      if(engine)void engine.narrate(`/quest/narration/${language}/${key}.mp3`,()=>{if(active){setCaption('');setSpeaking(false);}});
-      else {setCaption('');setSpeaking(false);}
+      if(engine)void engine.narrate(`/quest/narration/${language}/${key}.mp3`,()=>{if(active){setCaption('');setSpeaking(false);setCompletedKey(key);}});
+      else {setCaption('');setSpeaking(false);setCompletedKey(key);}
     },key==='finish'?1950:100);
     return ()=>{active=false;window.clearTimeout(timer);engine?.cancelNarration();setCaption('');setSpeaking(false);};
-  },[key,language,sound,enabled,paused,audio,cardOpen,tour]);
+  },[key,language,sound,enabled,paused,audio,cardOpen,tour,skipKey]);
   useEffect(()=>{
     if(!idle||!sound||!enabled||paused||cardOpen||tour||hintDelivered.current===key)return;
     const timer=window.setTimeout(()=>{
@@ -68,5 +71,6 @@ export function useQuestNarration({language, key, sound, enabled, paused, idle, 
     },180);
     return ()=>{active=false;window.clearTimeout(timer);engine.cancelNarration(isTour?path:undefined);setSpeaking(false);};
   },[character,cardOpen,sound,enabled,audio,tour,paused]);
-  return {caption,notifyActivity,speaking};
+  useEffect(()=>{setCompletedKey(null);},[key]);
+  return {caption,notifyActivity,speaking,completedKey};
 }

@@ -36,5 +36,16 @@ with sync_playwright() as p:
     sitemap=c.request.get(BASE+"/sitemap.xml").text();assert "https://nahuel-rotela-portfolio.vercel.app/es" in sitemap and "https://nahuel-rotela-portfolio.vercel.app/en" in sitemap
     c.close()
     c=b.new_context(java_script_enabled=False,locale="en-GB");q=c.new_page();q.goto(BASE);current(q,"en");q.get_by_role("link",name="ES",exact=True).click();current(q,"es");c.close()
+    for w,h in [(1440,900),(390,844)]:
+        c=b.new_context(viewport={"width":w,"height":h},has_touch=w<500);q=c.new_page();q.goto(BASE+"/en")
+        for selector in [".quest-invitation",".quest-enter"]:
+            assert q.locator(selector).evaluate("e=>getComputedStyle(e).animationIterationCount")=="infinite"
+        q.wait_for_timeout(10000)
+        card=q.locator(".quest-invitation")
+        assert card.evaluate("e=>e.getAnimations().some(a=>a.playState==='running'&&a.currentTime>8000)")
+        c.close()
+    c=b.new_context(reduced_motion="reduce");q=c.new_page();q.goto(BASE+"/es")
+    assert q.locator(".quest-invitation").evaluate("e=>getComputedStyle(e).animationName")=="none"
+    c.close()
     print("BOTS, ASSETS, SITEMAP, NO-JS SELECTOR PASS",flush=True)
     b.close()

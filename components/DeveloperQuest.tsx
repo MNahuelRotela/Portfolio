@@ -13,6 +13,7 @@ import { introduce, reason, manualHint, type TourBeat, type TourKey, type TourAc
 import tourCopy from '../content/quest-tour.json';
 import QuestGuide from './QuestGuide';
 import QuestSocialLinks from './QuestSocialLinks';
+import QuestPortrait from './QuestPortrait';
 import QuestFloatingPanel from './QuestFloatingPanel';
 import {characterCopy,type QuestCharacter} from '../content/quest-characters';
 
@@ -93,6 +94,10 @@ export default function DeveloperQuest({ language }: { language: Language }) {
   const [tourBeat,setTourBeat]=useState<TourBeat|null>(null);
   const [presented,setPresented]=useState<number[]>([]);
   const [budgetOpen,setBudgetOpen]=useState(false);
+  const [finale,setFinale]=useState<'idle'|'celebrate'|'announce'|'shown'>('idle');
+  const budgetPanel=useRef<HTMLDivElement>(null);
+  const budgetTrigger=useRef<HTMLButtonElement>(null);
+  const budgetVoiceTimer=useRef<number|undefined>(undefined);
   const [budgetSpeech,setBudgetSpeech]=useState<CharacterSpeech|null>(null);
   const walkTimer = useRef<number | undefined>(undefined);
   const catTimer = useRef<number | undefined>(undefined);
@@ -127,7 +132,7 @@ export default function DeveloperQuest({ language }: { language: Language }) {
     station===3?(!teamCalled?'team':assignmentError!==null?'assign-error':Object.keys(assignments).length<3?'assign':mentorReply==='bad'?'mentor-error':'mentor'):
     wrong&&station<3?(['spec-error','architecture-error','agents-error'] as const)[station]:
     (['spec','architecture','agents','team','tests'] as const)[station];
-  const {caption,notifyActivity,speaking}=useQuestNarration({language,key:phaseKey,sound,enabled:narrator,paused:hidden||auto==='paused'||guide||logOpen||walking,idle:auto==='manual'&&!shipped?(station===3&&teamCalled?'hint-team':'hint'):null,audio,character:budgetOpen?budgetSpeech:characterSpeech,cardOpen:characterCard!==null||budgetOpen,tour:auto!=='manual'&&tourBeat?tourBeat:null});
+  const {caption,notifyActivity,speaking,completedKey}=useQuestNarration({language,key:phaseKey,sound,enabled:narrator&&!guide,paused:hidden||auto==='paused'||guide||logOpen||walking,idle:auto==='manual'&&!shipped?(station===3&&teamCalled?'hint-team':'hint'):null,audio,character:budgetOpen?budgetSpeech:characterSpeech,cardOpen:characterCard!==null||budgetOpen,tour:auto!=='manual'&&tourBeat?tourBeat:null,skipKey:shipped&&finale==='shown'});
 
   useEffect(() => {
     mounted.current = true;
@@ -138,7 +143,7 @@ export default function DeveloperQuest({ language }: { language: Language }) {
     window.addEventListener('pagehide',stop);
     document.addEventListener('visibilitychange',hide);
     document.addEventListener('fullscreenchange',full);
-    return () => { mounted.current=false; window.clearTimeout(catTimer.current); window.clearTimeout(checkTimer.current);window.clearTimeout(walkTimer.current); window.removeEventListener('pagehide',stop); document.removeEventListener('visibilitychange',hide);document.removeEventListener('fullscreenchange',full); stop(); };
+    return () => { mounted.current=false; window.clearTimeout(catTimer.current); window.clearTimeout(checkTimer.current);window.clearTimeout(walkTimer.current);window.clearTimeout(budgetVoiceTimer.current); window.removeEventListener('pagehide',stop); document.removeEventListener('visibilitychange',hide);document.removeEventListener('fullscreenchange',full); stop(); };
   }, []);
   useEffect(() => { currentLevel.current=level;currentMood.current=mood;if(sound)audio.current?.intensity(level,mood); },[level,mood,sound]);
 
@@ -229,8 +234,8 @@ export default function DeveloperQuest({ language }: { language: Language }) {
   function cancelDrag(){dragStart.current=null;setDraggingDev(null);setSelectedDev(null);}
   function mentor(success:boolean) {setMentorReply(success?'good':'bad');complete(success,3);}
   function callTeam(){setTeamCalled(true);audio.current?.effect('arrival');}
-  function release(){if(shipped)return;setShipped(true);setAuto('manual');setTourBeat(null);setLogOpen(false);setDialogOpen(true);}
-  function restart() {setAuto('manual');setLayoutReset(n=>n+1);setCharacterCard(null);setBudgetOpen(false);setBudgetSpeech(null);setTourBeat(null);setPresented([]);freeDrag.clear();autoMistakes.current.clear();window.clearTimeout(checkTimer.current);cancelDrag();setRunning(false);setVisited([]);setAlarms([]);setResults(null);setShipped(false);setTeamCalled(false);setAssignments({});setAssignmentError(null);setMentorReply(null);select(0,true);}
+  function release(){if(shipped)return;setShipped(true);setFinale('celebrate');setAuto('manual');setTourBeat(null);setLogOpen(false);setDialogOpen(true);}
+  function restart() {setAuto('manual');setFinale('idle');window.clearTimeout(budgetVoiceTimer.current);setLayoutReset(n=>n+1);setCharacterCard(null);setBudgetOpen(false);setBudgetSpeech(null);setTourBeat(null);setPresented([]);freeDrag.clear();autoMistakes.current.clear();window.clearTimeout(checkTimer.current);cancelDrag();setRunning(false);setVisited([]);setAlarms([]);setResults(null);setShipped(false);setTeamCalled(false);setAssignments({});setAssignmentError(null);setMentorReply(null);select(0,true);}
   function spinCat() {
     const now=Date.now(); if(now-lastCat.current<2000)return;
     lastCat.current=now;setCatSpin(true);
@@ -311,6 +316,8 @@ export default function DeveloperQuest({ language }: { language: Language }) {
   const leadSettling=auto!=='manual'&&tourBeat?.kind==='settle'&&tourBeat.actor===2;
   const activeBeat=auto!=='manual'?tourBeat:null;
   const activeBeatActor=activeBeat&&'actor' in activeBeat?activeBeat.actor:null;
+  const nahuePosition=freeDrag.style('nahue');
+  const askOnLeft=Number.parseFloat(String(nahuePosition?.left??places[station].sx))>=59;
   const dayPhase=Math.min(5,visited.length);
   const hints=manualHint(language,station,done,teamCalled,teamReady,allDone);
   const shortTasks = es ? ['Reproducir', 'Revisar worker', 'Coordinar cliente'] : ['Reproduce', 'Review worker', 'Coordinate'];
@@ -342,18 +349,41 @@ export default function DeveloperQuest({ language }: { language: Language }) {
   }
   function closeCharacter(){setCharacterCard(null);setCharacterSpeech(null);setDialogOpen(returnToDialogue.current);audio.current?.effect('dialogue');}
   function openBudget(){
-    if(!shipped)return;
+    if(!shipped||budgetOpen)return;
+    setFinale('shown');
+    const restore=stationPanel.current?.contains(document.activeElement);
     setBudgetOpen(true);setCharacterCard(null);setLogOpen(false);setDialogOpen(false);
-    setBudgetSpeech({id:++characterSequence.current,path:`/quest/narration/${language}/tour-cat-budget.mp3`,line:tourCopy[language]['cat-budget']});spinCat();
+    setBudgetSpeech(null);spinCat();
+    window.clearTimeout(budgetVoiceTimer.current);
+    // Let the cat's original short cue finish before Sofi explains the budget.
+    budgetVoiceTimer.current=window.setTimeout(()=>setBudgetSpeech({id:++characterSequence.current,path:`/quest/narration/${language}/tour-cat-budget.mp3`,line:tourCopy[language]['cat-budget']}),1750);
+    requestAnimationFrame(()=>{
+      if(budgetPanel.current)budgetPanel.current.scrollTop=0;
+      if(restore)budgetPanel.current?.querySelector<HTMLButtonElement>('.bubble-close')?.focus({preventScroll:true});
+    });
   }
-  function closeBudget(){setBudgetOpen(false);setBudgetSpeech(null);setDialogOpen(true);}
+  function closeBudget(){window.clearTimeout(budgetVoiceTimer.current);setBudgetOpen(false);setBudgetSpeech(null);setDialogOpen(true);requestAnimationFrame(()=>budgetTrigger.current?.focus({preventScroll:true}));}
+  const openBudgetRef=useRef(openBudget);openBudgetRef.current=openBudget;
+  useEffect(()=>{
+    if(!shipped||hidden||guide||logOpen||characterCard||auto==='paused'||budgetOpen)return;
+    if(finale==='celebrate'){
+      const timer=window.setTimeout(()=>setFinale('announce'),1900);
+      return ()=>window.clearTimeout(timer);
+    }
+    if(finale==='announce'){
+      if(sound&&narrator&&completedKey!=='finish')return;
+      const timer=window.setTimeout(()=>openBudgetRef.current(),sound&&narrator?400:1500);
+      return ()=>window.clearTimeout(timer);
+    }
+  },[shipped,finale,hidden,guide,logOpen,characterCard,auto,budgetOpen,sound,narrator,completedKey]);
   const profile=characterCard?characterCopy[language][characterCard]:null;
-  const closeDialogue = () => {setAuto('manual');setDialogOpen(false);cancelDrag();stationButtons.current[station]?.focus({preventScroll:true});};
+  const closeDialogue = () => {if(shipped)setFinale('shown');setAuto('manual');setDialogOpen(false);cancelDrag();stationButtons.current[station]?.focus({preventScroll:true});};
   const toggleLog = () => {setBudgetOpen(false);setCharacterCard(null);setLogOpen(!logOpen);setSofi(false);if(!logOpen){setDialogOpen(false);if(auto==='playing')setAuto('paused');}};
   const openGuide = () => {
     resumeAfterGuide.current=auto==='playing';
     guideOrigin.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
     if(auto==='playing')setAuto('paused');
+    if(budgetOpen){window.clearTimeout(budgetVoiceTimer.current);setBudgetSpeech(null);}
     audio.current?.effect('dialogue');setGuide(true);
   };
   const closeGuide=()=>{
@@ -363,7 +393,7 @@ export default function DeveloperQuest({ language }: { language: Language }) {
     requestAnimationFrame(()=>guideOrigin.current?.focus({preventScroll:true}));
   };
 
-  return <main ref={stage} className={`quest-page studio-game ${shipped?'victory-scene':''}`} onPointerDown={notifyActivity} onKeyDown={e=>{notifyActivity();if(e.key==='Escape'){if(budgetOpen)closeBudget();else if(characterCard)closeCharacter();else if(selectedDev!==null)cancelDrag();else if(logOpen){setLogOpen(false);monitorButton.current?.focus();}else if(dialogOpen&&!guide)closeDialogue();else setSofi(false);}}}>
+  return <main ref={stage} className={`quest-page studio-game ${shipped?'victory-scene':''}`} data-finale={finale} onPointerDown={notifyActivity} onKeyDown={e=>{notifyActivity();if(e.key==='Escape'&&!guide){if(budgetOpen)closeBudget();else if(characterCard)closeCharacter();else if(selectedDev!==null)cancelDrag();else if(logOpen){setLogOpen(false);monitorButton.current?.focus();}else if(dialogOpen)closeDialogue();else setSofi(false);}}}>
     <h1 className="game-sr-only">{t.title}: {t.subtitle}</h1>
     <div ref={sceneRef} className={`studio-scene ${freeDrag.moving?'free-dragging':''}`} data-day-phase={dayPhase} aria-label={es?'Estudio interactivo con cinco estaciones':'Interactive studio with five stations'}>
       <picture className="studio-art">
@@ -398,9 +428,9 @@ export default function DeveloperQuest({ language }: { language: Language }) {
         </button>
         <button ref={el=>{stationButtons.current[4]=el;}} className={`world-pin terminal-pin ${station===4?'active':''} ${visited.includes(4)?'visited':''}`} aria-label={`5. ${t.stations[4].name}${visited.includes(4)?`, ${t.completed}`:''}`} aria-pressed={station===4} onKeyDown={e=>keys(e,4)} onClick={()=>{setSoundChosen(true);setAuto('manual');select(4);}}><span>{visited.includes(4)?'✓':'05'}</span><small>{t.stations[4].name}</small></button>
       </div>
-      {!assigning&&!leadSettling&&<div className="world-actor" style={{...spot(places[station].sx,places[station].sy,places[station].msx,places[station].msy),...freeDrag.style('nahue')}}>
+      {!assigning&&!leadSettling&&<div className="world-actor" data-ask-side={askOnLeft?'left':'right'} style={{...spot(places[station].sx,places[station].sy,places[station].msx,places[station].msy),...nahuePosition}}>
         <button type="button" className={`actor-sprite ${walking||freeDrag.moving==='nahue'?'walk':shipped||done?'win':wrong?'alarm':dialogOpen?'talk':''} ${walking&&faceLeft?'face-left':''}`} {...freeDrag.bindings('nahue',()=>openCharacter('nahue'))} aria-label={es?'Mover a Nahue con flechas; activar para hablar':'Move Nahuel with arrows; activate to talk'}/>
-        <button ref={guideButton} className="actor-ask" onClick={openGuide} aria-label={t.ask} title={t.ask}>?<span>{es?'Preguntame':'Ask me'}</span></button>
+        <button ref={guideButton} className="actor-ask" onClick={openGuide} aria-label={t.ask} title={t.ask}><QuestPortrait expression="curious" inviting className="ask-portrait"/><span>{es?'Pregúntame':'Ask me'}</span></button>
         <span className="actor-name">Nahue</span>
         {dialogOpen&&!logOpen&&!walking&&<span className="actor-speaking" aria-hidden="true">{wrong?'!':shipped||done?'✓':'…'}</span>}
       </div>}
@@ -425,7 +455,7 @@ export default function DeveloperQuest({ language }: { language: Language }) {
       </button>
       <button className="world-companion world-cat" style={freeDrag.style('cat')} {...freeDrag.bindings('cat',spinCat)} onPointerEnter={e=>{if(e.pointerType==='mouse'||e.pointerType==='pen')spinCat();}} onFocus={spinCat} aria-label={es?'Hacer girar al gato Oo Ee A E A':'Make Oo Ee A E A Cat spin'} title={es?'Giro y sonido del meme Oo Ee Cat':'Spin and Oo Ee Cat meme sound'}><span aria-hidden="true" className={catSpin?'cat-sprite spinning':'cat-sprite'}/><span className="actor-name">Oo Ee Cat</span></button>
       {catSpin&&<span className="world-cat-speech" role="status">{es?'¡Inspección de calidad!':'Quality inspection!'}</span>}
-      {shipped&&<button type="button" className="world-cat-ticket" onClick={openBudget} aria-label={es?'Abrir ticket del gato':'Open cat ticket'} aria-expanded={budgetOpen} style={spot(69,96,23,48)}><svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" shapeRendering="crispEdges"><path fill="#21372d" d="M7 2h18v6l3 5v17H4V13l3-5z"/><path fill="#e1bd73" d="M9 4h14v5l3 5v14H6V14l3-5z"/><path fill="#a16b41" d="M9 4h14v4H9z"/><path fill="#f3e5b3" d="M6 14h20v11H6z"/><path fill="#73583c" d="M13 18h6v5h-6zM10 15h3v3h-3zM14 13h4v4h-4zM19 15h3v3h-3z"/></svg><span>CAT-001</span></button>}
+      {shipped&&<button ref={budgetTrigger} type="button" className="world-cat-ticket" onClick={openBudget} aria-label={es?'Abrir ticket del gato':'Open cat ticket'} aria-expanded={budgetOpen} style={spot(69,96,23,48)}><svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" shapeRendering="crispEdges"><path fill="#21372d" d="M7 2h18v6l3 5v17H4V13l3-5z"/><path fill="#e1bd73" d="M9 4h14v5l3 5v14H6V14l3-5z"/><path fill="#a16b41" d="M9 4h14v4H9z"/><path fill="#f3e5b3" d="M6 14h20v11H6z"/><path fill="#73583c" d="M13 18h6v5h-6zM10 15h3v3h-3zM14 13h4v4h-4zM19 15h3v3h-3z"/></svg><span>CAT-001</span></button>}
       {showWelcome&&<QuestFloatingPanel scene={sceneRef} name={es?'Inicio':'Start'} className="world-bubble welcome-bubble sound-welcome" language={language} sceneKey={panelKey}>
         <span className="bubble-speaker">Sofi · 01</span><h2 id="sound-welcome-title">{es?'¡Hay un deploy en peligro!':'A deploy is in trouble!'}</h2><p>{es?'¿Nos ayudás? Elegí cómo jugar.':'Will you help us? Choose how to play.'}</p>
         <div className="entry-mode-options" role="group" aria-label={es?'Elegir experiencia':'Choose experience'}>
@@ -447,16 +477,16 @@ export default function DeveloperQuest({ language }: { language: Language }) {
         <div className="world-trace mission-trace">{mission.stages.map((name,i)=><div key={name} data-status={visited.includes(i)?'fixed':alarms.includes(i)?'alarm':'idle'}><span>{String(i+1).padStart(2,'0')} · {name}</span><strong>{visited.includes(i)?`✓ ${mission.fixed[i]}`:alarms.includes(i)?`! ${mission.alarm[i]}`:mission.idle[i]}</strong></div>)}</div>
         <p>{shipped?t.finish:allDone?mission.ready:mission.gate}</p><div className="bubble-actions"><button className="world-primary" disabled={!allDone||shipped} onClick={release}>{mission.release} ↗</button><button onClick={restart}>{mission.restart}</button><a href={`${home}#work`}>{es?'Saltar a proyectos':'Skip to projects'} ↗</a></div>
       </QuestFloatingPanel>
-      <QuestFloatingPanel scene={sceneRef} name={es?'Ticket del gato':'Cat ticket'} className="world-bubble cat-budget-bubble" language={language} hidden={!budgetOpen} sceneKey={panelKey} resetKey={layoutReset}>
+      <QuestFloatingPanel scene={sceneRef} panelRef={budgetPanel} name={es?'Ticket del gato':'Cat ticket'} className="world-bubble cat-budget-bubble" language={language} hidden={!budgetOpen} sceneKey={panelKey} resetKey={layoutReset}>
         <span className="bubble-speaker">Sofi · CAT-001 · BONUS</span><button className="bubble-close" aria-label={t.close} onClick={closeBudget}>×</button>
         <h2>{es?'¡El último ticket!':'The final ticket!'}</h2><p>{tourCopy[language]['cat-budget']}</p><p className="cat-budget-line">{es?'Deploy: aprobado. Snacks: presupuesto pendiente.':'Deploy: approved. Snacks: budget pending.'}</p>
         <h3 className="budget-hire-title">{es?'Contratá a Nahuel':'Hire Nahuel'}</h3><p>{es?'Estoy escuchando oportunidades Backend, Full Stack y Tech Lead para incorporarme de forma estable a una empresa en España.':'I’m actively exploring Backend, Full Stack and Tech Lead opportunities for a long-term role at a company in Spain.'}</p>
         <div className="budget-links"><a className="world-primary" href="mailto:nahuelmatiasrotela@gmail.com">{es?'Contactar por una oportunidad laboral':'Discuss a job opportunity'} ↗</a><div className="budget-items"><a className="budget-item" href="https://www.linkedin.com/in/nahuelrotela" target="_blank" rel="noopener noreferrer" aria-label={es?'Abrir perfil de LinkedIn':'Open LinkedIn profile'}><svg aria-hidden="true" viewBox="0 0 32 32" width="46" height="46" shapeRendering="crispEdges"><path fill="#243d48" d="M5 2h22v3h3v24H2V5h3z"/><path fill="#3176a2" d="M5 5h22v21H5z"/><path fill="#b9dbe8" d="M5 5h22v2H5z"/><path fill="#f3f5e8" d="M8 9h4v4H8zM8 15h4v9H8zM15 15h4v2h2v-2h3v9h-4v-5h-1v5h-4z"/></svg><span>LinkedIn ↗</span></a><a className="budget-item" href={cv} target="_blank" rel="noopener noreferrer" aria-label={es?'Abrir CV en español':'Open English CV'}><svg aria-hidden="true" viewBox="0 0 32 32" width="46" height="46" shapeRendering="crispEdges"><path fill="#263e30" d="M5 2h16v3h3v3h3v22H5z"/><path fill="#f4e4bc" d="M7 4h13v6h5v18H7z"/><path fill="#b8aa85" d="M20 5l5 4h-5z"/><path fill="#526f56" d="M10 8h6v7h-6zM10 18h12v2H10zM10 22h12v2H10z"/><path fill="#9abb88" d="M28 18h3v9h-3v3h-8v-3h-3v-6h3v-3z"/><path fill="#263e30" d="M22 22h2v2h2v-2h2v4h-6z"/></svg><span>{es?'Abrir CV':'Open CV'} ↗</span></a></div><a href="https://wa.me/34651361586" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a><a href={cv} download>{es?'Descargar CV':'Download CV'} ↓</a></div>
-        <div className="recruiter-invite"><b>{es?'¿Buscás talento?':'Looking for talent?'}</b><button type="button" onClick={openGuide} aria-label={t.ask}>{es?'Conocé más a Nahuel: hacé una pregunta':'Get to know Nahuel: ask a question'} ↗</button></div><a className="budget-github" href="https://github.com/MNahuelRotela" target="_blank" rel="noopener noreferrer">GitHub ↗</a><small>{es?'Bonus opcional. La misión ya está cumplida.':'Optional bonus. The mission is already complete.'}</small><button className="budget-back" onClick={closeBudget}>{es?'Volver al estudio':'Back to the studio'}</button>
+        <div className="recruiter-invite"><button className="recruiter-portrait-cta" type="button" onClick={openGuide} aria-label={t.ask}><QuestPortrait expression="smile" inviting/><span><b>{es?'¿Buscás talento?':'Looking for talent?'}</b><strong>{es?'Conocé más a Nahuel':'Get to know Nahuel'} ↗</strong><small>{es?'Hacé una pregunta':'Ask a question'}</small></span></button></div><a className="budget-github" href="https://github.com/MNahuelRotela" target="_blank" rel="noopener noreferrer">GitHub ↗</a><small>{es?'Bonus opcional. La misión ya está cumplida.':'Optional bonus. The mission is already complete.'}</small><button className="budget-back" onClick={closeBudget}>{es?'Volver al estudio':'Back to the studio'}</button>
       </QuestFloatingPanel>
       <QuestFloatingPanel scene={sceneRef} panelRef={stationPanel} name={current.name} className={`world-bubble station-bubble station-${station} ${assigning?'assigning-bubble':''} ${activeBeat?'tour-bubble':''} ${wrong?'bubble-warning':''}`} hidden={!dialogOpen||logOpen||!!characterCard||budgetOpen} language={language} sceneKey={panelKey+':'+(activeBeat?.id??'')} resetKey={layoutReset} onAction={()=>{if(auto!=='manual'){setAuto('manual');setTourBeat(null);}}}>
         <div className="bubble-speaker">{shipped?'Nahue':activeBeat?.speaker??speaker} <span>· 0{station+1} {current.name}</span></div><button type="button" className="bubble-close" aria-label={t.close} onClick={closeDialogue}>×</button>
-        {shipped?<><h2>{es?'¡Misión cumplida!':'Mission complete!'}</h2><p>{t.finish}</p><div className="bubble-actions victory-actions"><button className="world-primary" onClick={openBudget}>{es?'Ticket del gato':'Cat ticket'} +</button><a href={`${home}#work`}>{es?'Ver proyectos':'See projects'} ↗</a><button onClick={restart}>{mission.restart}</button></div></>:activeBeat?<div className="world-story tour-line" role="status" data-tour-beat={activeBeat.id} data-tour-kind={activeBeat.kind} data-tour-actor={'actor' in activeBeat?activeBeat.actor:undefined}><span>{activeBeat.kind==='intro'?(es?'Presentación':'Introduction'):activeBeat.kind==='reason'?(es?'Decisión':'Decision'):(es?'Asignación':'Allocation')}</span><p>{activeBeat.line}</p>{activeBeat.kind==='intro'&&<small>{team.capacity[activeBeat.actor]}</small>}</div>:<>
+        {shipped?<><h2>{es?'¡Misión cumplida!':'Mission complete!'}</h2><p>{t.finish}</p>{finale==='announce'&&<p className="finale-notice" role="status"><b>Sofi · </b>{es?'¡El gato abrió un ticket!':'The cat opened a ticket!'}</p>}<div className="bubble-actions victory-actions"><button className="world-primary" onClick={openBudget}>{es?'Ticket del gato':'Cat ticket'} +</button><a href={`${home}#work`}>{es?'Ver proyectos':'See projects'} ↗</a><button onClick={restart}>{mission.restart}</button></div></>:activeBeat?<div className="world-story tour-line" role="status" data-tour-beat={activeBeat.id} data-tour-kind={activeBeat.kind} data-tour-actor={'actor' in activeBeat?activeBeat.actor:undefined}><span>{activeBeat.kind==='intro'?(es?'Presentación':'Introduction'):activeBeat.kind==='reason'?(es?'Decisión':'Decision'):(es?'Asignación':'Allocation')}</span><p>{activeBeat.line}</p>{activeBeat.kind==='intro'&&<small>{team.capacity[activeBeat.actor]}</small>}</div>:<>
           {auto!=='manual'&&storyLine&&<p className="world-story" role="status">▶ {storyLine}</p>}
           {done?<div className="station-feedback success" role="status"><strong>✓ {t.completed}</strong><p>{mission.success[station]}</p></div>:<>
             {station<3?<><p className="bubble-brief">{current.brief}</p>{wrong&&<div className="station-feedback error" role="status"><strong>{es?'Probá otra decisión':'Try another decision'}</strong><p>{mission.feedback[station]}</p></div>}<div className="world-options">{current.choices.map((choice,i)=><button key={choice} onClick={()=>complete(i===current.correct)}><span className="option-key">{String.fromCharCode(65+i)}</span>{choice}</button>)}</div></>:station===3?<>
@@ -466,6 +496,7 @@ export default function DeveloperQuest({ language }: { language: Language }) {
           {done&&station===3&&<p className="team-done">{team.good}</p>}
           {done&&station===4&&<ul className="quest-checks" aria-label={t.testLabel}>{checks.map((check,i)=><li key={check.en}><span>{check[language]}</span><b className={results?.[i]?'pass':'fail'}>{results?.[i]?'PASS':'FAIL'}</b></li>)}</ul>}
           {done&&<details className="role-help"><summary>{es?'¿Por qué funciona?':'Why does it work?'}</summary><p>{current.explanation}</p><a href={`${home}${current.anchor}`}>{current.reference} ↗</a></details>}
+          {done&&auto==='manual'&&!allDone&&<p className="next-step-note">{es?'Siguiente objetivo:':'Next objective:'} {t.stations[places.findIndex((_,i)=>!visited.includes(i))].name}</p>}
           {auto==='manual'&&<div className="manual-guidance"><p><b>Sofi · </b>{hints[0]}</p><details key={`${station}-${done}-${teamCalled}-${teamReady}`} className="role-help"><summary>{es?'Una pista más':'Another hint'}</summary><p>{hints[1]}</p></details></div>}
           <div className="bubble-actions">{allDone?<button className="world-primary" onClick={release}>{mission.release} ↗</button>:station<4?<button className={done?'world-primary':''} onClick={()=>select(station+1,false,true)}>{done?t.next:es?'Saltar estación':'Skip station'} →</button>:<button onClick={()=>{const next=places.findIndex((_,i)=>!visited.includes(i));if(next!==-1)select(next);}}>{es?'Volver a pendientes':'Go to remaining'} →</button>}{station>0&&<button aria-label={t.previous} onClick={()=>select(station-1,false,true)}>←</button>}</div>
         </>}
@@ -474,8 +505,8 @@ export default function DeveloperQuest({ language }: { language: Language }) {
       <span className="game-sr-only" role="status">{es?'Modo:':'Mode:'} {auto==='playing'?'Auto':auto==='paused'?'Paused':'Manual'}</span>
       <QuestFloatingPanel scene={sceneRef} name={es?'Subtítulos':'Captions'} className="narration-caption" role="status" language={language} sceneKey={panelKey} resetKey={layoutReset} hidden={!caption}><b>Sofi · {es?'voz sintética':'synthetic voice'}</b><span>{caption}</span></QuestFloatingPanel>
       {shipped&&<div className="victory-sparks" aria-hidden="true">{Array.from({length:14},(_,i)=><i key={i} style={{'--spark':i,'--angle':`${i*25.7}deg` } as React.CSSProperties}/>)}</div>}
-      <button className="studio-ask-fallback" onClick={openGuide} aria-label={t.ask} hidden={!assigning&&!leadSettling}>? <span>{es?'Preguntá':'Ask'}</span></button>
-      {!guide&&!budgetOpen&&!characterCard&&!showWelcome&&station===1&&!done&&<button type="button" className="world-interview-tip" onClick={openGuide} aria-label={es?'Abrir mini entrevista':'Open mini interview'}><b>Sofi · </b>{es?'¿Buscás talento? Preguntale a Nahue sobre su experiencia.':'Looking for talent? Ask Nahuel about his experience.'} ↗</button>}
+      <button className="studio-ask-fallback" onClick={openGuide} aria-label={t.ask} hidden={!assigning&&!leadSettling}><QuestPortrait expression="curious" inviting className="ask-portrait"/><span>{es?'Preguntá':'Ask'}</span></button>
+      {!guide&&!budgetOpen&&!characterCard&&!showWelcome&&station===1&&!done&&<button type="button" className="world-interview-tip" onClick={openGuide} aria-label={es?'Abrir mini entrevista':'Open mini interview'}><QuestPortrait expression="smile" inviting/><span><b>Sofi · </b>{es?'¿Buscás talento? Preguntale a Nahue sobre su experiencia.':'Looking for talent? Ask Nahuel about his experience.'} ↗</span></button>}
     </div>
     {draggingDev&&<span aria-hidden="true" className={`drag-ghost team-card-sprite person-${draggingDev.person}`} style={{left:draggingDev.x,top:draggingDev.y}}/>}
     {guide&&<QuestGuide language={language} home={home} cv={cv} onClose={closeGuide} onEffect={kind=>audio.current?.effect(kind)}/>}

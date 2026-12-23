@@ -62,9 +62,12 @@ def bonus(q, lang, label, audio=False):
     expect(q.locator(".mission-status")).to_have_text("RELEASE SIMULADO OK" if es else "SIMULATED RELEASE OK")
     expect(q.locator(".studio-scene")).to_have_attribute("data-day-phase","5")
     snap(q,label+"-night")
-    q.locator(".world-cat-ticket").click()
     p=q.locator(".cat-budget-bubble")
-    expect(p).to_be_visible()
+    expect(p).to_be_visible(timeout=20000)
+    expect(q.locator(".studio-game")).to_have_attribute("data-finale","shown")
+    assert p.evaluate("e=>e.scrollTop")<5
+    assert q.locator(".recruiter-portrait-cta .quest-portrait").count()==1
+    if audio:q.wait_for_function("tourRms()>.02",timeout=12000)
     expect(p.get_by_role("link",name="Contactar por una oportunidad laboral" if es else "Discuss a job opportunity",exact=False)).to_have_attribute("href","mailto:nahuelmatiasrotela@gmail.com")
     expect(p.get_by_role("heading",name="Contratá a Nahuel" if es else "Hire Nahuel")).to_be_visible()
     assert p.locator(".budget-items a[target='_blank'][rel='noopener noreferrer']").count()==2
@@ -77,12 +80,14 @@ def bonus(q, lang, label, audio=False):
     with q.expect_download() as download:
         p.locator(f"a[href='{path}'][download]").click()
     assert hashlib.sha256(Path(download.value.path()).read_bytes()).hexdigest()==h
-    if audio:q.wait_for_function("tourRms()>.02",timeout=12000)
-    else:assert q.evaluate("tourProbe.contexts===0")
+    if not audio:assert q.evaluate("tourProbe.contexts===0")
     snap(q,label+"-bonus")
     p.locator(".budget-back").click()
     expect(p).not_to_be_visible()
     expect(q.locator(".station-bubble")).to_be_visible()
+    q.wait_for_timeout(1600);expect(p).not_to_be_visible()
+    q.locator(".world-cat-ticket").click();expect(p).to_be_visible()
+    p.locator(".budget-back").click();expect(p).not_to_be_visible()
 
 def auto(browser, lang, size, voiced):
     es=lang=="es"; label=f"auto-{lang}-{size[0]}"
@@ -135,7 +140,6 @@ def auto(browser, lang, size, voiced):
         assert any("npc-trainee-0-0.mp3" in r for r in requests)
         assert any("npc-backend-0-0.mp3" in r for r in requests)
         assert not any("npc-nahue" in r for r in requests)
-        q.wait_for_timeout(8000)
     else:
         assert not requests,requests
     duration=time.monotonic()-start

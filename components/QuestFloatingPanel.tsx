@@ -53,6 +53,15 @@ export default function QuestFloatingPanel({scene,panelRef,name,className,langua
     ];
     const obstacles:Obstacle[]=[];
     const seen=new Set<Element>();
+    // Keep eyes, faces and companion sprites clear even when there is room
+    // to overlap the empty transparent lower edges of an atlas cell.
+    for(const actor of room.querySelectorAll('.world-actor,.world-team-member,.world-sofi,.world-cat')){
+      const r=actor.getBoundingClientRect();
+      if(!r.width||!r.height)continue;
+      const companion=actor.matches('.world-sofi,.world-cat');
+      const width=r.width*(companion ? .9 : .7),height=r.height*(companion ? .85 : .43);
+      obstacles.push({rect:{x:r.left-bounds.left+(r.width-width)/2-8,y:r.top-bounds.top-8,width:width+16,height:height+16},weight:125});
+    }
     for(const [selector,weight] of groups){
       for(const item of room.querySelectorAll(selector)){
         if(item===panel||panel.contains(item)||seen.has(item))continue;

@@ -32,11 +32,11 @@ with sync_playwright() as p:
     page.locator('.team-drag-card').nth(i).click();page.locator(f'.world-drop-targets [data-team-task="{i}"]').click()
   text(page,'El dev en formación te llama');count(page,3);press(page,'Hacer el cambio por él');text(page,'sigo sin entender');press(page,'Reproducir juntos');count(page,4);expect(page.locator('.world-team')).to_have_class('world-team working');snap(page,'team-es-desktop',True)
   press(page,'Siguiente estación');press(page,'Ejecutar comprobaciones');expect(page.locator('.quest-checks .pass')).to_have_count(4);count(page,5);expect(release).to_be_enabled();press(page,'Aprobar entrega simulada');expect(page.locator('.mission-status')).to_have_text('RELEASE SIMULADO OK');text(page,'¡Misión cumplida!');snap(page,'complete-es',True)
-  press(page,'Preguntale a Nahue');d=page.get_by_role('dialog');expect(d).to_be_visible()
+  expect(page.locator('.cat-budget-bubble')).to_be_visible(timeout=20000);page.locator('.recruiter-portrait-cta').click();d=page.get_by_role('dialog');expect(d).to_be_visible()
   inp=page.get_by_label('Tu pregunta')
   for question,answer in [('¿Cómo usás SDD?','Convierto discovery'),('pizza marciana','No tengo una respuesta preparada'),('¿Cuál es tu salario?','No tengo una respuesta preparada'),('¿Cómo trabajás con PostgreSQL?','Trabajo con modelado')]:
     inp.fill(question);press(page,'Preguntar');expect(d.get_by_text(answer,exact=False).last).to_be_visible()
-  inp.fill('x'*250);assert len(inp.input_value())==200;snap(page,'guide-es');page.keyboard.press('Escape');expect(d).not_to_be_visible();expect(page.get_by_role('button',name='Preguntale a Nahue',exact=False)).to_be_focused()
+  inp.fill('x'*250);assert len(inp.input_value())==200;snap(page,'guide-es');page.keyboard.press('Escape');expect(d).not_to_be_visible();expect(page.locator('.recruiter-portrait-cta')).to_be_focused();page.locator('.budget-back').click()
   press(page,'Reiniciar misión');count(page,0);press(page,'Activar sonido');expect(page.get_by_role('button',name='Silenciar')).to_be_visible();assert monitor(page)['audio']==1
   press(page,'2. Arquitectura');page.wait_for_timeout(450);assert any(x[0]==0.19 for x in monitor(page)['gains'])
   press(page,'3. Agentes + MCP');page.wait_for_timeout(450);assert any(x[0]==0.14 for x in monitor(page)['gains']) and monitor(page)['audio']==1

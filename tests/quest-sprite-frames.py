@@ -62,7 +62,9 @@ with sync_playwright() as p:
         q.locator(".world-interview-tip").click()
         q.locator(".guide-prompts button").first.click()
         avatar=q.locator(".guide-avatar")
-        assert set(sample(avatar,f"{w}-interview",[0,249,250,499,500,749,1000,1249]))<={0,6}
+        expect(avatar).to_have_class(re.compile("portrait-speaking"))
+        assert avatar.locator(".mouth-frame").count()==3
+        avatar.screenshot(path=str(OUT/f"{w}-interview.png"))
         q.locator(".quest-dialog .quest-icon").click()
         # Close the current dialogue before jumping across the room.
         q.locator(".station-bubble .bubble-close").click()

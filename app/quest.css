@@ -138,11 +138,11 @@
 
 /* The single real link covers the card without adding overlapping tab stops. */
 .entrance-hero .quest-enter::after {content:"";position:absolute;inset:0;z-index:3;cursor:pointer;border-radius:12px;}
-.entrance-hero .quest-invitation {animation:invite-pulse 3.2s ease-in-out 3;transition:border-color .2s;}
-.entrance-hero .quest-enter {animation:invite-cta 3.2s ease-in-out 3;}
+.entrance-hero .quest-invitation {animation:invite-pulse 3.8s ease-in-out infinite;transition:border-color .2s;}
+.entrance-hero .quest-enter {animation:invite-cta 3.8s ease-in-out infinite;}
 .entrance-hero .quest-invitation:hover,.entrance-hero .quest-invitation:focus-within {border-color:#d4e5ac;box-shadow:0 0 0 2px #c5d5a548;}
 .entrance-hero .quest-invitation:hover .quest-enter {background:#fff0d4;}
 .entrance-hero .quest-enter:focus-visible::after {outline:3px solid #efbd88;outline-offset:-4px;}
-@keyframes invite-pulse {0%,100%{box-shadow:0 0 0 0 #b5d4a600;}50%{box-shadow:0 0 0 3px #b5d4a650;}}
-@keyframes invite-cta {0%,100%{background:#d1ede0;}50%{background:#e5efc2;}}
-@media(prefers-reduced-motion:reduce){.entrance-hero .quest-invitation,.entrance-hero .quest-enter{animation:none!important;}}
+@keyframes invite-pulse {0%,100%{box-shadow:0 0 0 1px #b5d4a630,0 0 8px #b5d4a610;border-color:#789786;}50%{box-shadow:0 0 0 3px #c7dca076,0 0 24px #a0c88b40;border-color:#c3d6a1;}}
+@keyframes invite-cta {0%,100%{background:#d1ede0;box-shadow:0 0 0 0 #f4ecc800;}50%{background:#eff2cc;box-shadow:0 0 0 2px #e6eac86b;}}
+@media(prefers-reduced-motion:reduce){.entrance-hero .quest-invitation,.entrance-hero .quest-enter{animation:none!important;}.entrance-hero .quest-invitation{box-shadow:0 0 0 1px #c7dca076;}}

@@ -283,9 +283,35 @@
 .world-interview-tip {position:absolute;z-index:8;bottom:8px;left:8px;max-width:min(310px,75%);border:1px solid #aeb77e;background:#273a2c;color:#f5e8ce;min-height:44px;padding:6px 10px;text-align:left;border-radius:4px;font-size:12px;box-shadow:2px 3px #18261c;}
 .world-interview-tip:hover,.world-interview-tip:focus-visible {background:#3d5840;}
 .world-interview-tip {animation:gentle-recommend 2.4s ease-in-out 2;}
-.guide-header .guide-avatar {flex:0 0 52px;width:52px;height:auto;aspect-ratio:160/256;}
-.guide-avatar.interview-talking {animation:interview-talk .5s step-end 3;}
-@keyframes interview-talk {0%,100%{--sprite-frame:6;}50%{--sprite-frame:0;}}
+.quest-portrait {display:inline-block;position:relative;flex:none;width:52px;height:52px;overflow:hidden;background:#d1d8ae;border:1px solid #72896c;border-radius:6px;vertical-align:middle;image-rendering:pixelated;}
+.quest-portrait img {width:100%;height:100%;object-fit:contain;image-rendering:pixelated;max-width:none;display:block;}
+.quest-portrait .portrait-base {position:absolute;inset:0;}
+.portrait-mouth {position:absolute;inset:0;visibility:hidden;}
+.portrait-mouth .mouth-frame {position:absolute;inset:0;opacity:0;}
+.portrait-speaking .portrait-mouth {visibility:visible;}
+.portrait-speaking .portrait-base {visibility:hidden;}
+.portrait-speaking .talk-closed {animation:mouth-closed .54s step-end infinite;}
+.portrait-speaking .talk-open {animation:mouth-open .54s step-end infinite;}
+.portrait-speaking .talk-round {animation:mouth-round .54s step-end infinite;}
+@keyframes mouth-closed {0%,100%{opacity:1}33.333%{opacity:0}83.333%{opacity:1}}
+@keyframes mouth-open {0%,66.667%,100%{opacity:0}33.333%{opacity:1}}
+@keyframes mouth-round {0%,83.333%,100%{opacity:0}66.667%{opacity:1}}
+.guide-header .guide-avatar {flex:0 0 94px;width:94px;height:94px;background:#b8c5a5;border-color:#759271;}
+.actor-ask {gap:0;min-width:52px;}
+.actor-ask .ask-portrait {width:39px;height:39px;border:none;background:transparent;}
+.actor-ask span.quest-portrait {margin:1px 0;}
+.studio-ask-fallback .ask-portrait {width:34px;height:34px;}
+.portrait-inviting .portrait-base {animation:portrait-nod 1.6s ease-in-out 2;}
+.portrait-inviting:hover .portrait-base,.actor-ask:hover .portrait-base,.recruiter-portrait-cta:hover .portrait-base {transform:translateY(-2px) scale(1.05);}
+@keyframes portrait-nod {0%,100%{transform:translateY(0)}45%{transform:translateY(-2px) rotate(-3deg)}}
+.recruiter-invite .recruiter-portrait-cta {display:flex;align-items:center;gap:10px;width:100%;padding:8px;border:1px solid #8a9e77;border-radius:4px;background:#e4e6cd;text-decoration:none;}
+.recruiter-portrait-cta:hover,.recruiter-portrait-cta:focus-visible {background:#d1e6bd;}
+.recruiter-portrait-cta .quest-portrait {width:57px;height:57px;}
+.recruiter-portrait-cta b,.recruiter-portrait-cta strong {display:block;}
+.recruiter-portrait-cta small {margin:3px 0 0;}
+.world-interview-tip {display:flex;align-items:center;gap:7px;}
+.world-interview-tip .quest-portrait {width:36px;height:36px;}
+.world-bubble .finale-notice {background:#e2d0a6;color:#4e3b24;padding:6px 8px;border-left:3px solid #9a7c49;}
 .guide-interview-label {font:650 10px var(--font-mono),monospace;color:#c5dea8;letter-spacing:.04em;}
 .guide-chat-label {display:block;color:#a6c59e;font:600 10px var(--font-mono),monospace;margin:5px 8px 3px;}
 .guide-chat-label.self {text-align:right;color:#e3cda5;}
@@ -300,14 +326,18 @@
 .budget-github {display:inline-flex;min-height:36px;align-items:center;font-size:13px;}
 @keyframes guide-dot {to{opacity:.35;transform:translateY(-2px);}}
 @media(prefers-reduced-motion:reduce){.guide-typing-dots i{animation:none!important;}}
-@media(prefers-reduced-motion:reduce){.world-interview-tip,.guide-avatar.interview-talking{animation:none!important;}}
+@media(prefers-reduced-motion:reduce){
+  .world-interview-tip,.portrait-inviting .portrait-base,.portrait-speaking .mouth-frame{animation:none!important;transform:none!important;}
+  .portrait-speaking .portrait-mouth {visibility:hidden;}
+  .portrait-speaking .portrait-base {visibility:visible;}
+}
 @media(max-height:560px) and (min-aspect-ratio:4/5){
   .world-actor .actor-ask {top:auto;bottom:2px;right:-30px;}
 }
 @media(max-aspect-ratio:4/5){.world-interview-tip {top:59px;bottom:auto;max-width:70%;}}
 @media(max-width:600px){
   .quest-dialog .guide-header {padding:10px 12px;gap:8px;}
-  .guide-header .guide-avatar {flex-basis:44px;width:44px;}
+  .guide-header .guide-avatar {flex-basis:72px;width:72px;height:72px;}
   .quest-dialog .guide-inner {gap:6px;padding:10px;}
   .quest-dialog .guide-prompts {flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;}
   .quest-dialog .guide-prompts button {flex:0 0 auto;max-width:210px;min-height:44px;}
@@ -336,3 +366,25 @@
 @media(prefers-reduced-motion:reduce){
   .world-team-person.assigned .team-card-sprite.person-2,.drag-ghost.team-card-sprite.person-2 {animation:none!important;}
 }
+
+/* Character labels sit outside the face silhouette, even at narrow widths. */
+.world-actor .actor-ask {left:100%;right:auto;top:43%;bottom:auto;min-width:52px;}
+.world-actor[data-ask-side="left"] .actor-ask {right:100%;left:auto;}
+.world-team-member .team-talk {right:100%;left:auto;top:42%;min-width:36px;min-height:36px;}
+.world-team-member:nth-child(2) .team-talk {left:100%;right:auto;}
+.world-team-member:nth-child(3) .team-talk {right:auto;left:50%;top:auto;bottom:2px;transform:translateX(-50%);}
+.world-actor .actor-speaking {left:0;top:auto;bottom:15%;pointer-events:none;}
+@media(max-aspect-ratio:4/5){
+  .world-actor .actor-ask,.world-actor[data-ask-side="left"] .actor-ask {min-width:47px;min-height:48px;left:50%;right:auto;top:calc(100% + 15px);bottom:auto;transform:translateX(-50%);}
+  .world-actor .actor-ask .ask-portrait {width:32px;height:32px;}
+  .world-team-member .team-talk {top:39%;min-width:34px;min-height:34px;}
+  .station-bubble.quest-floating-panel:not(.tour-bubble):not(.assigning-bubble) {max-height:34%;}
+  .station-bubble.quest-floating-panel.station-2:not(.tour-bubble),.station-bubble.quest-floating-panel.station-4:not(.tour-bubble){max-height:30%;}
+}
+@media(max-height:560px) and (min-aspect-ratio:4/5){
+  .world-actor .actor-ask,.world-actor[data-ask-side="left"] .actor-ask {top:65%;left:50%;right:auto;bottom:auto;transform:translateX(-50%);min-width:50px;min-height:44px;}
+  .world-actor .actor-ask .ask-portrait {width:27px;height:27px;}
+}
+.world-pin:hover,.world-pin:focus-visible {border-color:#f8e3ae;}
+.world-pin.active:not(.visited) span {box-shadow:0 0 0 1px #fff0c166;}
+.world-bubble .next-step-note {font-size:12px;color:#405b42;margin:6px 0;}
