@@ -60,8 +60,7 @@ npm run build
 
 The bilingual source of truth lives in `content/portfolio.ts`.
 
-The English CV was updated from the approved 21 December 2026 PDF.
-The Spanish CV remains the previously supplied version pending an approved replacement.
+Both CVs were updated from the approved 21 December 2026 PDFs.
 All case-study clients and illustrative datasets remain anonymized.
 
 ## Assets
@@ -75,8 +74,10 @@ public/frames/hero/frame_0001.jpg
 public/frames/hero/frame_0121.jpg
 ```
 
-The new hero uses public/editorial/workbench.webp (33 KB), an AI-generated
-illustrative editorial photograph. The work log's four original ImageGen
+The optional Developer Quest uses a lightweight studio preview and personalized
+pixel avatar in the main hero. The full experience lives at `/quest` and
+`/en/quest`; see [QUEST_PREVIEW.md](QUEST_PREVIEW.md) for asset provenance,
+audio behavior and regression tests. The work log's four original ImageGen
 scenes load on demand and retain the morning-to-night narrative.
 Local Geist fonts are bundled with the app.
 

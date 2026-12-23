@@ -99,13 +99,26 @@ export default function Portfolio({ language }: { language: Language }) {
               <h1 id="main-title">{c.headline.slice(0, 2).join(" ")}<br/><span>{c.headline.slice(2).join(" ")}</span></h1>
               <p className="hero-intro">{c.intro}</p>
               <div className="hero-actions"><a className="button primary" href="#work">{c.work} <span>↘</span></a><a className="button secondary" href="#ai-workflow">{c.workflow}</a><a className="cv-link" href={cvPath(language)} download>{c.cv} ↓</a></div>
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Direct navigation also works without JavaScript. */}
+              <a className="mobile-quest-link" href={es ? "/quest" : "/en/quest"}>{es ? "Jugar Developer Quest" : "Play Developer Quest"} →</a>
               <p className="hero-location"><span aria-hidden="true" className="location-dot"/>{c.availability}</p>
             </div>
-            <figure className="hero-visual">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/editorial/workbench.webp" width={850} height={1062} alt="" fetchPriority="high" decoding="async" />
-              <div className="visual-top"><span>NR / ENGINEERING</span><BrandMark/></div>
-              <figcaption><span className="visual-trace">{c.visual}</span><small>{c.credit}</small></figcaption>
+            <figure className="quest-invitation">
+              <div className="invitation-scene" aria-hidden="true">
+                {/* eslint-disable @next/next/no-img-element */}
+                <img className="invitation-room" src="/quest/studio-preview.webp" width={660} height={440} alt="" fetchPriority="high" decoding="async" />
+                <img className="invitation-avatar" src="/quest/nahuel-avatar.webp" width={182} height={400} alt="" decoding="async" />
+                {/* eslint-enable @next/next/no-img-element */}
+                <span className="invitation-kicker"><i/> NR / DEVELOPER QUEST</span>
+                <span className="invitation-coordinates">01 — STUDIO</span>
+              </div>
+              <figcaption>
+                <p className="invitation-quote">{es ? "¿Venís por el CV? No hace falta vencer a un jefe final." : "Here for the CV? No boss fight required."}</p>
+                <p>{es ? "O recorré mi estudio y descubrí cómo trabajo, de la primera especificación a producción." : "Or explore my studio and see how I work, from the first spec to production."}</p>
+                {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Direct navigation also works without JavaScript. */}
+                <a className="quest-enter" href={es ? "/quest" : "/en/quest"}><span><small>{es ? "Experiencia opcional · 5 estaciones" : "Optional experience · 5 stations"}</small><strong>{es ? "Entrar al estudio" : "Enter the studio"}</strong></span><b aria-hidden="true">→</b></a>
+                <small className="invitation-credit">{es ? "Avatar basado en mi aspecto real · arte generado con IA" : "Avatar based on my appearance · AI-generated artwork"}</small>
+              </figcaption>
             </figure>
           </div>
           <div className="hero-facts">
@@ -115,7 +128,7 @@ export default function Portfolio({ language }: { language: Language }) {
         </section>
         <section id="work" className="section shell">
           <div className="section-heading"><span className="eyebrow">{es ? "Proyectos seleccionados" : "Selected work"}</span><h2>{c.cases}</h2><p>{t.work.intro}</p></div>
-          <article className="featured-case">
+          <article id="case-01" className="featured-case">
             <div className="case-overview"><p className="eyebrow">{t.work.confidential} / 01</p><h3>{c.caseTitle}</h3><p>{c.caseText}</p><p className="case-role">{t.work.projects[0].role}</p><a className="button secondary" href="#ai-workflow">{c.demo} ↗</a></div>
             <div className="case-detail">
               {c.caseDetails.map(([title, detail], i) => <div key={title} className="case-decision"><span>{String(i + 1).padStart(2, "0")}</span><div><h4>{title}</h4><p>{detail}</p></div></div>)}
@@ -123,7 +136,7 @@ export default function Portfolio({ language }: { language: Language }) {
             </div>
           </article>
           <div className="case-pair">
-            {t.work.projects.slice(1).map((project) => <article key={project.index} className="case-card">
+            {t.work.projects.slice(1).map((project) => <article id={`case-${project.index}`} key={project.index} className="case-card">
               <p className="eyebrow">{t.work.confidential} / {project.index}</p><h3>{project.title}</h3><p className="case-role">{project.role}</p><p>{project.challenge}</p><p>{project.contribution}</p>
               {project.index === "02" && <p className="case-ai">{es ? "Validación de cambios con una suite de más de 2.000 pruebas automatizadas de esquemas y operaciones." : "Changes validated against a suite of over 2,000 automated schema and operations tests."}</p>}
               <div className="tags">{project.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
