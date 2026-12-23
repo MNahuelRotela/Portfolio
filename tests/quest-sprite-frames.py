@@ -64,6 +64,8 @@ with sync_playwright() as p:
         avatar=q.locator(".guide-avatar")
         assert set(sample(avatar,f"{w}-interview",[0,249,250,499,500,749,1000,1249]))<={0,6}
         q.locator(".quest-dialog .quest-icon").click()
+        # Close the current dialogue before jumping across the room.
+        q.locator(".station-bubble .bubble-close").click()
         button(q,"4. Liderazgo" if es else "4. Leadership").click()
         button(q,"Convocar refuerzos" if es else "Call reinforcements").click()
         q.wait_for_timeout(800)
