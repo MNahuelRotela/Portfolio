@@ -282,6 +282,6 @@
   .world-cat-ticket{left:var(--mx);top:var(--my);}
   .auto-paused-note{top:60px;font-size:11px;width:min(290px,85%);}
 }
-@media(max-height:560px) and (min-aspect-ratio:4/5){.world-bubble.tour-bubble.quest-floating-panel{width:min(290px,40%);max-height:45%;}.world-bubble .tour-line p{font-size:13px;}.station-bubble.quest-floating-panel:not(.tour-bubble){width:min(290px,39%);max-height:70%;}.manual-guidance p{max-width:100%;}}
+@media(max-height:560px) and (min-aspect-ratio:4/5){.world-bubble.tour-bubble.quest-floating-panel{width:min(290px,40%);max-height:45%;}.world-bubble .tour-line p{font-size:13px;}.station-bubble.quest-floating-panel:not(.tour-bubble){width:min(265px,36%);max-height:66%;}.manual-guidance p{max-width:100%;}}
 @media(max-height:560px) and (min-aspect-ratio:4/5){.station-bubble.assigning-bubble.quest-floating-panel:not(.tour-bubble){max-height:41%;width:min(270px,37%);}}
 @media(prefers-reduced-motion:reduce){.studio-art,.studio-window-sky,.studio-window-sky i,.studio-floor-light,.studio-lamp-light{transition:none!important;}.recommend-audio button,.resume-pulse,.world-cat-ticket svg,.drag-ghost.team-card-sprite{animation:none!important;}}

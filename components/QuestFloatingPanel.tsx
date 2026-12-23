@@ -45,7 +45,7 @@ export default function QuestFloatingPanel({scene,panelRef,name,className,langua
     const bounds=room.getBoundingClientRect();
     const groups:Array<[string,number]>=[
       ['.world-team-person,.team-talk',24],
-      ['.world-actor,.world-sofi,.world-cat',10],
+      ['.world-actor,.world-sofi,.world-cat',28],
       ['.world-drop-targets button,.world-cat-ticket',60],
       ['.world-pin.active,.monitor-screen',12],
       ['.world-pin,.studio-tool,.studio-menu[open]>div,.studio-ask-fallback,.auto-paused-note',8],
