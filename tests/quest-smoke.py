@@ -41,7 +41,7 @@ with sync_playwright() as p:
   press(page,'2. Arquitectura');page.wait_for_timeout(450);assert any(x[0]==0.19 for x in monitor(page)['gains'])
   press(page,'3. Agentes + MCP');page.wait_for_timeout(450);assert any(x[0]==0.14 for x in monitor(page)['gains']) and monitor(page)['audio']==1
   cat=page.get_by_role('button',name='Hacer girar al gato',exact=False);cat.hover();expect(page.locator('.cat-sprite')).to_have_class('cat-sprite spinning');assert monitor(page)['audio']==1
-  page.mouse.move(0,0);expect(page.locator('.cat-sprite')).not_to_have_class('cat-sprite spinning',timeout=3000);cat.focus();expect(page.locator('.cat-sprite')).to_have_class('cat-sprite spinning');page.keyboard.press('Enter');assert monitor(page)['audio']==1
+  page.mouse.move(0,0);expect(page.locator('.cat-sprite')).not_to_have_class('cat-sprite spinning',timeout=3000);page.wait_for_timeout(450);cat.focus();expect(page.locator('.cat-sprite')).to_have_class('cat-sprite spinning');page.keyboard.press('Enter');assert monitor(page)['audio']==1
   press(page,'Silenciar');page.wait_for_function("__labs.context.state==='closed'");assert page.evaluate("localStorage.getItem('nr-quest-sound')")=='off';print('AUDIO',monitor(page))
   press(page,'Sofi, guía del estudio');expect(page.locator('#sofi-tip')).to_be_visible();page.get_by_role('link',name='EN',exact=True).click();page.wait_for_url('**/en/quest');page.wait_for_load_state('networkidle');assert monitor(page)['audio']==0;snap(page,'map-en-desktop',True)
   expect(page.get_by_role('button',name='Play with sound',exact=True)).to_be_visible()

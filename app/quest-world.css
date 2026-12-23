@@ -189,3 +189,19 @@
   .world-cat-speech {left:16%;bottom:auto;top:40%;max-width:52%;font-size:12px;}
   .studio-ask-fallback {left:auto;right:8px;top:58px;bottom:auto;}
 }
+/* Every spin step maps to exactly one atlas cell, including the final hold. */
+.world-cat .cat-sprite.spinning {background-position:0 0;background-repeat:no-repeat;animation:cat-spin-cells .48s step-end 3 forwards;}
+@keyframes cat-spin-cells {0%{background-position:0 0;}16.6667%{background-position:20% 0;}33.3333%{background-position:40% 0;}50%{background-position:60% 0;}66.6667%{background-position:80% 0;}83.3333%,100%{background-position:100% 0;}}
+.narration-caption {position:absolute;z-index:11;bottom:2%;left:50%;transform:translateX(-50%);width:max-content;max-width:min(550px,82%);background:#14251eef;color:#f7ecd5;border:1px solid #aeb995;border-radius:4px;padding:8px 13px;pointer-events:none;box-shadow:2px 3px #101a14a0;font-size:14px;line-height:1.35;display:grid;gap:3px;}
+.narration-caption b {font:600 10px var(--font-mono),monospace;color:#e5c394;}
+.auto-invite {border-top:1px solid #bcae8c;padding-top:6px;font-size:12px!important;font-weight:650;}
+.victory-sparks {position:absolute;inset:0;pointer-events:none;z-index:8;}
+.victory-sparks i {position:absolute;left:50%;top:52%;height:8px;width:8px;background:#ffe69c;box-shadow:0 0 9px #ffe2aa;animation:quest-spark 1.6s ease-out both;animation-delay:calc(var(--spark)*35ms);}
+@keyframes quest-spark {from{transform:rotate(var(--angle)) translateX(0);opacity:1;}to{transform:rotate(var(--angle)) translateX(36cqh);opacity:0;}}
+.victory-scene .world-sofi {animation:sofi-celebrate .36s steps(2,end) 5;}
+@keyframes sofi-celebrate {50%{translate:0 -12px;}}
+@media (max-aspect-ratio:4/5) {.narration-caption{top:60px;bottom:auto;max-width:92%;font-size:12px;}.narrator-toggle span{display:none;}.welcome-bubble{max-height:49%;}}
+@media(prefers-reduced-motion:reduce){.world-cat .cat-sprite.spinning {background-position:center;background-size:100% 100%;animation:none!important;}.victory-sparks,.victory-scene .world-sofi{animation:none!important;}.victory-sparks{display:none;}}
+.world-actor .actor-sprite,.world-companion {touch-action:none;cursor:grab;}
+.free-dragging .world-actor,.free-dragging .world-team-person{transition:none;}
+.free-dragging .world-companion,.free-dragging .actor-sprite,.free-dragging .team-drag-card{cursor:grabbing;}

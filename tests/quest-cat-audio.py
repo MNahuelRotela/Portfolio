@@ -5,8 +5,8 @@ from playwright.sync_api import sync_playwright, expect
 BASE = os.environ.get("QUEST_BASE", "http://127.0.0.1:2404")
 CHROME = os.environ.get("QUEST_CHROME", r"C:\Program Files\Google\Chrome\Application\chrome.exe")
 
-# The only buffer source in Quest is the cat. Observe its gain path and the
-# real master/destination separately, leaving both signal paths connected.
+# Narration also uses buffer sources. The original cat gain is 0.65; isolate
+# that unchanged path rather than counting a narrator or background music.
 PROBE = """
 window.catProbe = {contexts: 0, starts: 0, cat: null, master: null, context: null};
 const OriginalContext = AudioContext;
@@ -19,12 +19,13 @@ window.AudioContext = class extends OriginalContext {
 };
 const connect = AudioNode.prototype.connect;
 AudioNode.prototype.connect = function(destination, ...args) {
-  if (this instanceof AudioBufferSourceNode) {
+  if (this instanceof AudioBufferSourceNode && destination instanceof GainNode && Math.abs(destination.gain.value - 0.65) < 0.001) {
     const meter = this.context.createAnalyser();
     meter.fftSize = 1024;
     connect.call(this, meter);
     connect.call(meter, destination);
     catProbe.cat = meter;
+    this.isCatCue = true;
     return destination;
   }
   if (this instanceof GainNode && destination === this.context.destination) {
@@ -39,7 +40,7 @@ AudioNode.prototype.connect = function(destination, ...args) {
 };
 const start = AudioBufferSourceNode.prototype.start;
 AudioBufferSourceNode.prototype.start = function(...args) {
-  catProbe.starts++;
+  if (this.isCatCue) catProbe.starts++;
   return start.apply(this, args);
 };
 window.catMeters = () => {

@@ -118,7 +118,7 @@ export default function Portfolio({ language }: { language: Language }) {
               <figcaption>
                 <h2 className="invitation-title">Developer Quest<span>.</span></h2>
                 <p className="invitation-quote">{es ? "Un deploy en peligro. Un equipo. Y un gato que quiere aprobar el PR." : "A deploy in danger. A team. And a cat who wants to approve the PR."}</p>
-                <p>{es ? "Jugá la historia o mirala en modo automático. ¿Venís por el CV? No hace falta vencer a un jefe final." : "Play the story or watch it in auto mode. Here for the CV? No boss fight required."}</p>
+                <p>{es ? "¿Tenés un par de minutos? Mirá la historia guiada por Sofi en Auto o jugala a tu ritmo. ¿Venís por el CV? No hace falta vencer a un jefe final." : "Only a couple of minutes? Watch Sofi guide the Auto story, or play at your own pace. Here for the CV? No boss fight required."}</p>
                 {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Direct navigation also works without JavaScript. */}
                 <a className="quest-enter" href={es ? "/quest" : "/en/quest"}><span><small>{es ? "Experiencia opcional · 5 estaciones" : "Optional experience · 5 stations"}</small><strong>{es ? "Entrar al estudio" : "Enter the studio"}</strong></span><b aria-hidden="true">→</b></a>
                 <small className="invitation-credit">{es ? "Avatar basado en mi aspecto real · arte generado con IA" : "Avatar based on my appearance · AI-generated artwork"}</small>
