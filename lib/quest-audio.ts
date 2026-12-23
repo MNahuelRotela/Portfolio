@@ -10,6 +10,8 @@ export class QuestAudio {
   private nextMood: QuestMood = 'explore';
   private finished = false;
   private narrationSource: AudioBufferSourceNode | null = null;
+  private narrationPosition: {path:string;started:number;offset:number;duration:number}|null=null;
+  private narrationBookmark: {path:string;offset:number}|null=null;
   private narrationRequest: AbortController | null = null;
   private timer: number | undefined;
   private nextTime = 0;
@@ -19,7 +21,7 @@ export class QuestAudio {
   private catBuffer: AudioBuffer | null = null;
   private catSource: AudioBufferSourceNode | null = null;
   private catLoad = new AbortController();
-  private lastEffect = 0;
+  private lastEffect = new Map<string,number>();
   private readonly beat = 60 / 136;
 
   constructor(context: AudioContext) {
@@ -113,13 +115,18 @@ export class QuestAudio {
     [48,60,64,67].forEach(midi=>this.note(midi,now+0.945,0.87,'triangle',this.master,0.13));
   }
 
-  cancelNarration() {
+  cancelNarration(preservePath?:string) {
     this.narrationRequest?.abort();this.narrationRequest=null;
+    const position=this.narrationPosition;
+    if(position&&position.path===preservePath)this.narrationBookmark={path:position.path,offset:Math.min(position.duration,position.offset+Math.max(0,this.context.currentTime-position.started))};
+    this.narrationPosition=null;
     if(this.narrationSource){const source=this.narrationSource;this.narrationSource=null;source.stop();}
     if(!this.closed)this.scoreBus.gain.setTargetAtTime(0.8,this.context.currentTime,0.12);
   }
 
-  async narrate(path:string, onEnd:()=>void) {
+  forgetNarrationProgress(){this.narrationBookmark=null;}
+
+  async narrate(path:string, onEnd:()=>void, resume=false) {
     if(this.closed||this.context.state!=='running'){onEnd();return;}
     this.cancelNarration();
     const request=new AbortController();this.narrationRequest=request;
@@ -132,16 +139,20 @@ export class QuestAudio {
       if(this.closed||request.signal.aborted)return;
       const source=this.context.createBufferSource(), gain=this.context.createGain();
       source.buffer=buffer;gain.gain.value=0.82;source.connect(gain).connect(this.master);
+      const offset=resume&&this.narrationBookmark?.path===path?this.narrationBookmark.offset:0;
+      if(resume)this.narrationBookmark=null;
+      if(offset>=buffer.duration-.035){source.disconnect();gain.disconnect();this.narrationRequest=null;onEnd();return;}
+      this.narrationPosition={path,started:this.context.currentTime,offset,duration:buffer.duration};
       this.narrationSource=source;
       this.scoreBus.gain.setTargetAtTime(0.24,this.context.currentTime,0.08);
       source.onended=()=>{
         source.disconnect();gain.disconnect();
         if(this.narrationSource!==source)return;
-        this.narrationSource=null;this.narrationRequest=null;
+        this.narrationSource=null;this.narrationRequest=null;this.narrationPosition=null;
         if(!this.closed)this.scoreBus.gain.setTargetAtTime(0.8,this.context.currentTime,0.2);
         onEnd();
       };
-      source.start();
+      source.start(0,offset);
     }catch{if(!request.signal.aborted){this.narrationRequest=null;onEnd();}}
     finally{window.clearTimeout(deadline);}
   }
@@ -152,13 +163,13 @@ export class QuestAudio {
     (success ? [72,76,79] : [67,65]).forEach((midi, i) => this.note(midi, now + i * 0.09, 0.16, 'triangle', this.master, 0.17));
   }
 
-  effect(kind: 'step'|'typing'|'dialogue'|'arrival'|'test'|'celebrate') {
+  effect(kind: 'step'|'typing'|'dialogue'|'arrival'|'test'|'celebrate'|'grab'|'drop') {
     if(this.closed||this.context.state!=='running')return;
     const now=this.context.currentTime;
-    if(now-this.lastEffect<0.085)return;
-    this.lastEffect=now;
-    const tones={step:[42],typing:[83,87],dialogue:[74],arrival:[60,64,67],test:[76,81],celebrate:[72,76,79,84]}[kind];
-    tones.forEach((midi,i)=>this.note(midi,now+0.01+i*0.065,kind==='step'?0.07:0.14,kind==='step'?'sine':'triangle',this.master,kind==='step'?0.12:0.13));
+    if(now-(this.lastEffect.get(kind)??-1)<0.085)return;
+    this.lastEffect.set(kind,now);
+    const tones={step:[42],typing:[83,87],dialogue:[74],arrival:[60,64,67],test:[76,81],celebrate:[72,76,79,84],grab:[84],drop:[67,60]}[kind];
+    tones.forEach((midi,i)=>this.note(midi,now+0.01+i*0.065,kind==='step'||kind==='grab'?0.07:0.14,kind==='step'||kind==='drop'?'sine':'triangle',this.master,kind==='step'||kind==='grab'||kind==='drop'?0.10:0.13));
   }
 
   // Only enable this for an authorized local recording of the requested original.

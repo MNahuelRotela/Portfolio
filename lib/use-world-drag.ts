@@ -1,10 +1,11 @@
 import { useRef, useState, type PointerEvent, type KeyboardEvent, type RefObject } from 'react';
 
 type Point={x:number;y:number};
-export function useWorldDrag(scene:RefObject<HTMLDivElement|null>, onMove:()=>void) {
+export type DragSound = 'grab'|'step'|'drop';
+export function useWorldDrag(scene:RefObject<HTMLDivElement|null>, onMove:()=>void, sound:(kind:DragSound)=>void) {
   const [positions,setPositions]=useState<Record<string,Point>>({});
   const [moving,setMoving]=useState<string|null>(null);
-  const start=useRef<{id:string;x:number;y:number;origin:Point;dragged:boolean}|null>(null);
+  const start=useRef<{id:string;x:number;y:number;origin:Point;dragged:boolean;last:Point;distance:number;lastStep:number}|null>(null);
   const suppress=useRef<string|null>(null);
 
   function bounded(p:Point) {
@@ -25,22 +26,28 @@ export function useWorldDrag(scene:RefObject<HTMLDivElement|null>, onMove:()=>vo
   }
   function bindings(id:string, click?:()=>void) {
     return {
+      onDragStart:(e:React.DragEvent<HTMLButtonElement>)=>e.preventDefault(),
       onPointerDown:(e:PointerEvent<HTMLButtonElement>)=>{
         if(e.button!==0||!scene.current)return;
         const r=scene.current.getBoundingClientRect(), b=e.currentTarget.getBoundingClientRect();
         suppress.current=null;
-        start.current={id,x:e.clientX,y:e.clientY,dragged:false,origin:positions[id]??{x:(b.left+b.width/2-r.left)/r.width*100,y:(b.bottom-r.top)/r.height*100}};
+        const origin=positions[id]??{x:(b.left+b.width/2-r.left)/r.width*100,y:(b.bottom-r.top)/r.height*100};
+        start.current={id,x:e.clientX,y:e.clientY,dragged:false,origin,last:origin,distance:0,lastStep:0};
         e.currentTarget.setPointerCapture(e.pointerId);
       },
       onPointerMove:(e:PointerEvent<HTMLButtonElement>)=>{
         const s=start.current,r=scene.current?.getBoundingClientRect();
         if(!s||s.id!==id||!r)return;
         if(Math.hypot(e.clientX-s.x,e.clientY-s.y)<7&&!s.dragged)return;
-        if(!s.dragged){s.dragged=true;setMoving(id);onMove();}
-        put(id,{x:s.origin.x+(e.clientX-s.x)/r.width*100,y:s.origin.y+(e.clientY-s.y)/r.height*100});
+        if(!s.dragged){s.dragged=true;setMoving(id);onMove();sound('grab');}
+        const next=bounded({x:s.origin.x+(e.clientX-s.x)/r.width*100,y:s.origin.y+(e.clientY-s.y)/r.height*100});
+        s.distance+=Math.hypot((next.x-s.last.x)*r.width/100,(next.y-s.last.y)*r.height/100);
+        s.last=next;
+        if(s.distance>=22&&performance.now()-s.lastStep>=135){sound('step');s.lastStep=performance.now();s.distance=0;}
+        put(id,next);
       },
       onPointerUp:()=>{
-        if(start.current?.dragged)suppress.current=id;
+        if(start.current?.dragged){suppress.current=id;sound('drop');}
         start.current=null;setMoving(null);
       },
       onPointerCancel:()=>{start.current=null;setMoving(null);},
@@ -52,7 +59,9 @@ export function useWorldDrag(scene:RefObject<HTMLDivElement|null>, onMove:()=>vo
         e.preventDefault();onMove();
         const b=e.currentTarget.getBoundingClientRect();
         const p=positions[id]??{x:(b.left+b.width/2-r.left)/r.width*100,y:(b.bottom-r.top)/r.height*100};
-        put(id,{x:p.x+offset.x,y:p.y+offset.y});
+        const next=bounded({x:p.x+offset.x,y:p.y+offset.y});
+        if(next.x!==p.x||next.y!==p.y)sound('step');
+        put(id,next);
       },
     };
   }

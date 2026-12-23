@@ -205,6 +205,7 @@
 .world-actor .actor-sprite,.world-companion {touch-action:none;cursor:grab;}
 .free-dragging .world-actor,.free-dragging .world-team-person{transition:none;}
 .free-dragging .world-companion,.free-dragging .actor-sprite,.free-dragging .team-drag-card{cursor:grabbing;}
+.world-companion,.actor-sprite,.team-drag-card {user-select:none;-webkit-user-drag:none;}
 /* Smart panel anchors are computed from the actual room geometry. */
 .quest-floating-panel[data-placed] {left:var(--panel-x)!important;top:var(--panel-y)!important;right:auto!important;bottom:auto!important;transform:none!important;}
 .quest-floating-panel {max-height:calc(100% - 70px);}
@@ -231,3 +232,56 @@
 @media(max-aspect-ratio:4/5){.world-team-member {left:var(--mx);top:var(--my);width:clamp(60px,19cqw,116px);}.team-talk {min-width:32px;min-height:32px;right:-7px;}}
 .free-dragging .world-team-member{transition:none;}
 @media(prefers-reduced-motion:reduce){.world-team-member{transition:none!important;}}
+
+/* Restrict the changing light to the painted environment, never the actors or UI. */
+.studio-scene {--room-light:1;--room-saturation:1;--room-warmth:0;--sky-tint:#ffe5b8;--sky-opacity:0;--sun-fade:0;--lamp-glow:0;}
+.studio-scene[data-day-phase="1"] {--room-warmth:.08;--sky-tint:#f5ca89;--sky-opacity:.24;--sun-fade:.08;}
+.studio-scene[data-day-phase="2"] {--room-light:.94;--room-warmth:.16;--sky-tint:#f0a16d;--sky-opacity:.44;--sun-fade:.17;}
+.studio-scene[data-day-phase="3"] {--room-light:.85;--room-warmth:.12;--sky-tint:#b87382;--sky-opacity:.62;--sun-fade:.34;--lamp-glow:.24;}
+.studio-scene[data-day-phase="4"] {--room-light:.74;--room-saturation:.83;--sky-tint:#52658c;--sky-opacity:.78;--sun-fade:.57;--lamp-glow:.48;}
+.studio-scene[data-day-phase="5"] {--room-light:.63;--room-saturation:.78;--sky-tint:#293f68;--sky-opacity:.9;--sun-fade:.72;--lamp-glow:.72;}
+.studio-art {filter:brightness(var(--room-light)) saturate(var(--room-saturation)) sepia(var(--room-warmth));transition:filter 1.8s ease;}
+.studio-daylight {position:absolute;inset:0;pointer-events:none;z-index:0;}
+.studio-window-sky {position:absolute;left:41.85%;top:3.55%;width:15.9%;height:25.9%;background:var(--sky-tint);opacity:var(--sky-opacity);mix-blend-mode:multiply;transition:opacity 1.8s ease,background 1.8s ease;mask-image:linear-gradient(#000 0 70%,transparent 100%);}
+.studio-floor-light {position:absolute;inset:0;background:#593835;opacity:var(--sun-fade);clip-path:polygon(40.5% 38%,59.5% 38%,63% 51.8%,36% 51.8%);mix-blend-mode:multiply;transition:opacity 1.8s ease;}
+.studio-lamp-light {position:absolute;top:11%;width:16%;height:31%;background:radial-gradient(ellipse at 50% 12%,#ffd09762 0, #e1a15b21 30%,transparent 72%);opacity:var(--lamp-glow);mix-blend-mode:screen;transition:opacity 1.8s ease;}
+.lamp-left {left:0;}.lamp-right{right:0;}
+[data-day-phase="4"] .monitor-screen,[data-day-phase="5"] .monitor-screen {box-shadow:0 0 16px #a4d29235,inset 0 0 16px #85c29a26;}
+.world-bubble.tour-bubble.quest-floating-panel {width:min(336px,36%);max-height:40%;}
+.world-bubble .tour-line {margin:5px 0 1px;padding:8px 10px;border-left:3px solid #927449;background:#eee0bf;}
+.tour-line>span {font:700 11px var(--font-mono),monospace;text-transform:uppercase;letter-spacing:.045em;}
+.world-bubble .tour-line p {font-size:15px;line-height:1.4;margin:5px 0;color:#3c3324;}
+.world-bubble .tour-line small {color:#465a38;}
+.world-team-person.tour-introducing {filter:drop-shadow(0 0 6px #f4d18c) drop-shadow(2px 3px #1f3025);}
+.world-team-person.tour-introducing .actor-name{background:#ffe5b0;color:#333d2b;}
+.free-dragging .world-team-person.assigned:active .team-card-sprite,.drag-ghost.team-card-sprite {animation:teammate-walk .72s step-end infinite;}
+.manual-guidance {border-top:1px dashed #b3b08e;margin-top:8px;padding-top:3px;}
+.world-bubble .manual-guidance p {font-size:13px;color:#405b42;}
+.manual-guidance .role-help {margin:2px 0 3px;}
+.selected-role button {text-decoration:underline;color:#315c3c;font-weight:650;}
+.auto-paused-note {position:absolute;z-index:8;right:12px;top:64px;width:min(330px,88%);background:#263b2c;color:#f5ead1;padding:8px 11px;border:1px solid #9cad88;border-radius:4px;font-size:12px;pointer-events:none;}
+.entry-sound-recommendation {font-weight:600;}
+.entry-audio-options.recommend-audio button:not(:disabled),.resume-pulse {animation:gentle-recommend 2.4s ease-in-out 3;}
+@keyframes gentle-recommend {0%,100%{box-shadow:0 0 0 0 #e8c67d00;}50%{box-shadow:0 0 0 3px #cda6518c;}}
+.world-cat-ticket {position:absolute;z-index:6;left:var(--x);top:var(--y);transform:translate(-50%,-100%);display:grid;justify-items:center;gap:2px;padding:4px 7px;min-width:44px;min-height:44px;border:1px solid #aeb77e;background:#273a2cde;color:#f3e7bf;border-radius:3px;box-shadow:2px 3px #18261c;font:700 10px var(--font-mono),monospace;}
+.world-cat-ticket svg {animation:snack-bob 1.3s ease-in-out 3;}
+@keyframes snack-bob {50%{transform:translateY(-3px);}}
+.world-cat-ticket:focus-visible {outline:3px solid #f3d996;outline-offset:3px;}
+.cat-budget-bubble .cat-budget-line {padding:6px 8px;background:#dfe6c8;font-weight:650;}
+.budget-links {display:flex;flex-wrap:wrap;gap:9px 13px;align-items:center;margin:10px 0;}
+.world-bubble .budget-links .world-primary {width:100%;text-decoration:none;color:#f5e8ce;}
+.victory-actions {display:grid;grid-template-columns:1fr 1fr;}
+.victory-actions .world-primary {grid-column:1/-1;}
+.budget-links a:not(.world-primary),.budget-back {padding:6px 1px;font-size:13px;}
+.budget-back {text-decoration:underline;}
+@media(max-aspect-ratio:4/5){
+  .studio-window-sky {left:41.4%;top:2.7%;width:17.2%;height:24%;}
+  .studio-floor-light{clip-path:polygon(41% 33%,58% 33%,67% 43%,32% 43%);}
+  .world-bubble.tour-bubble.quest-floating-panel{width:min(87%,345px);max-height:29%;}
+  .station-bubble.assigning-bubble.quest-floating-panel:not(.tour-bubble){max-height:27%;padding:8px 10px;}
+  .world-cat-ticket{left:var(--mx);top:var(--my);}
+  .auto-paused-note{top:60px;font-size:11px;width:min(290px,85%);}
+}
+@media(max-height:560px) and (min-aspect-ratio:4/5){.world-bubble.tour-bubble.quest-floating-panel{width:min(290px,40%);max-height:45%;}.world-bubble .tour-line p{font-size:13px;}.station-bubble.quest-floating-panel:not(.tour-bubble){width:min(290px,39%);max-height:70%;}.manual-guidance p{max-width:100%;}}
+@media(max-height:560px) and (min-aspect-ratio:4/5){.station-bubble.assigning-bubble.quest-floating-panel:not(.tour-bubble){max-height:41%;width:min(270px,37%);}}
+@media(prefers-reduced-motion:reduce){.studio-art,.studio-window-sky,.studio-window-sky i,.studio-floor-light,.studio-lamp-light{transition:none!important;}.recommend-audio button,.resume-pulse,.world-cat-ticket svg,.drag-ghost.team-card-sprite{animation:none!important;}}

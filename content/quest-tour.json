@@ -1,0 +1,30 @@
+{
+  "es": {
+    "spec-try": "Probemos programar sin cerrar la regla. ¿Qué pasa si cada parte interpreta el redondeo de forma distinta?",
+    "spec-fix": "El problema está en el contrato. Acordemos la fórmula y sus invariantes antes de implementar.",
+    "architecture": "La exportación tarda, pero el usuario necesita seguir trabajando. Separemos el procesamiento de la petición.",
+    "agents": "La especificación define el resultado. Demos a los agentes contexto y límites, y revisemos sus cambios.",
+    "assign-trainee": "El error es reproducible y acotado. El dev en formación puede investigarlo con contexto y acompañamiento.",
+    "assign-backend": "Revisar el contrato del worker requiere experiencia en servicios y datos. Ese riesgo lo toma Backend.",
+    "assign-lead": "Nahue conoce el impacto en el producto. Le corresponde acordar prioridades y criterios de entrega con el cliente.",
+    "mentor-try": "Resolverle el código sería rápido. Veamos qué ocurre si lo hacemos sin explicarle el problema.",
+    "mentor-fix": "No queremos que dependa de nosotros. Reproduzcamos juntos el error y dejemos que él implemente la solución.",
+    "tests": "La decisión debe poder comprobarse. Ejecutemos las cuatro pruebas de las reglas antes de aprobar la entrega.",
+    "release": "Tenemos cinco objetivos resueltos, pero falta la revisión final. La aprobación y la responsabilidad siguen siendo humanas.",
+    "cat-budget": "El gato abrió otro ticket. Comida requiere presupuesto. Y el presupuesto, un proyecto con Nahue. ¿Hablamos?"
+  },
+  "en": {
+    "spec-try": "Let's try implementing before the rule is agreed. What happens if each part interprets rounding differently?",
+    "spec-fix": "The contract is the problem. Agree on the formula and its invariants before implementing.",
+    "architecture": "The export takes time, but the user needs to keep working. Separate processing from the request.",
+    "agents": "The specification defines the result. Give agents context and boundaries, and review their changes.",
+    "assign-trainee": "The issue is reproducible and bounded. The developer in training can investigate it with context and mentoring.",
+    "assign-backend": "Reviewing the worker contract needs service and data experience. Backend handles that risk.",
+    "assign-lead": "Nahuel understands the product impact. He should agree priorities and release criteria with the client.",
+    "mentor-try": "Fixing the code for him would be quick. Let's see what happens if we don't explain the problem.",
+    "mentor-fix": "We don't want him to depend on us. Reproduce the issue together and let him implement the fix.",
+    "tests": "The decision needs evidence. Run the four rule checks before approving delivery.",
+    "release": "All five objectives are resolved, but final review remains. Approval and responsibility stay with people.",
+    "cat-budget": "The cat opened another ticket. Food needs a budget. A budget needs a project with Nahuel. Shall we talk?"
+  }
+}
