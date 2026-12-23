@@ -104,12 +104,14 @@ export class QuestAudio {
   }
 
   catCue() {
-    if (this.closed || this.context.state !== 'running' || !this.catBuffer || this.catSource) return;
+    if (this.closed || this.context.state !== 'running' || this.catSource || !this.catBuffer) return false;
+    const buffer = this.catBuffer;
     const source=this.context.createBufferSource(), gain=this.context.createGain();
-    source.buffer=this.catBuffer;gain.gain.value=0.4;source.connect(gain).connect(this.master);
+    source.buffer=buffer;gain.gain.value=0.65;source.connect(gain).connect(this.master);
     this.catSource=source;
-    source.onended=()=>{this.catSource=null;source.disconnect();gain.disconnect();};
-    source.start(0,0,Math.min(this.catBuffer.duration,1.5));
+    source.onended=()=>{if(this.catSource===source)this.catSource=null;source.disconnect();gain.disconnect();};
+    source.start(0,0,Math.min(buffer.duration,1.65));
+    return true;
   }
 
   stop() {

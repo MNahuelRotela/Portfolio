@@ -24,8 +24,8 @@ function spot(x: number, y: number, mx: number, my: number) {
   return { '--x': `${x}%`, '--y': `${y}%`, '--mx': `${mx}%`, '--my': `${my}%` } as React.CSSProperties;
 }
 const soundKey = 'nr-quest-sound';
-// Set to a same-origin clip only when the original recording is cleared for reuse.
-const originalCatClip: string | null = null;
+// Source authorized by portfolio owner: Goldfish Fan, https://www.youtube.com/watch?v=ZHgyQGoeaB0 (1.48–3.13s).
+const originalCatClip = '/quest/oiia-cat-original.wav';
 
 function SoundIcon({ muted = false }: { muted?: boolean }) {
   return <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9v6h4l5 4V5L7 9H3z"/>{muted?<path d="m16 9 5 6m0-6-5 6"/>:<><path d="M16 8a6 6 0 0 1 0 8"/><path d="M19 5a10 10 0 0 1 0 14"/></>}</svg>;
@@ -128,9 +128,9 @@ export default function DeveloperQuest({ language }: { language: Language }) {
       if(context.state!=='running')throw new Error('Audio context did not resume');
       const engine=new QuestAudio(context); audio.current=engine;startingContext.current=null;
       await engine.start(currentLevel.current);
+      await Promise.race([engine.loadCatClip(originalCatClip), deadline]);
       if(!mounted.current||request!==audioRequest.current){engine.stop();return;}
       setSound(true);setSavedSound(true);setSoundChosen(true);try{localStorage.setItem(soundKey,'on');}catch{}
-      void engine.loadCatClip(originalCatClip);
       if(restoreFocus)requestAnimationFrame(()=>soundButton.current?.focus({preventScroll:true}));
     } catch {
       if(request===audioRequest.current){audio.current?.stop();audio.current=null;startingContext.current=null;setAudioError(true);setSound(false);setSoundChosen(false);}
@@ -185,9 +185,10 @@ export default function DeveloperQuest({ language }: { language: Language }) {
   function release(){setShipped(true);setAuto('manual');setLogOpen(false);setDialogOpen(true);audio.current?.effect('celebrate');}
   function restart() {setAuto('manual');autoMistakes.current.clear();window.clearTimeout(checkTimer.current);cancelDrag();setRunning(false);setVisited([]);setAlarms([]);setResults(null);setShipped(false);setTeamCalled(false);setAssignments({});setAssignmentError(null);setMentorReply(null);select(0,true);}
   function spinCat() {
-    const now=Date.now(); if(now-lastCat.current<1800)return;
-    lastCat.current=now;setCatSpin(true);audio.current?.catCue();
-    catTimer.current=window.setTimeout(()=>setCatSpin(false),1500);
+    const now=Date.now(); if(now-lastCat.current<2000)return;
+    lastCat.current=now;setCatSpin(true);
+    if(sound)audio.current?.catCue();
+    catTimer.current=window.setTimeout(()=>setCatSpin(false),1700);
   }
   const autoStep=useRef<()=>void>(()=>{});
   autoStep.current=()=>{
@@ -278,7 +279,7 @@ export default function DeveloperQuest({ language }: { language: Language }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/quest/sofi.svg" width="48" height="48" alt=""/><span className="actor-name">Sofi</span>
       </button>
-      <button className="world-companion world-cat" onPointerEnter={e=>{if(e.pointerType==='mouse')spinCat();}} onFocus={spinCat} onClick={spinCat} aria-label={es?'Hacer girar al gato Oo Ee A E A':'Make Oo Ee A E A Cat spin'}><span aria-hidden="true" className={`cat-sprite ${catSpin?'spinning':''}`}/><span className="actor-name">Oo Ee Cat</span></button>
+      <button className="world-companion world-cat" onPointerEnter={e=>{if(e.pointerType==='mouse'||e.pointerType==='pen')spinCat();}} onFocus={spinCat} onClick={spinCat} aria-label={es?'Hacer girar al gato Oo Ee A E A':'Make Oo Ee A E A Cat spin'} title={es?'Giro y sonido del meme Oo Ee Cat':'Spin and Oo Ee Cat meme sound'}><span aria-hidden="true" className={catSpin?'cat-sprite spinning':'cat-sprite'}/><span className="actor-name">Oo Ee Cat</span></button>
       {catSpin&&<span className="world-cat-speech" role="status">{es?'¡Inspección de calidad!':'Quality inspection!'}</span>}
       {showWelcome&&<span className="speech-tail welcome-tail" aria-hidden="true"/>}
       {showWelcome&&<section className="world-bubble welcome-bubble sound-welcome" aria-labelledby="sound-welcome-title">
