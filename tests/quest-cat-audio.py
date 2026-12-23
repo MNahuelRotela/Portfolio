@@ -75,7 +75,7 @@ with sync_playwright() as p:
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(BASE + "/quest", wait_until="networkidle")
     cat = page.get_by_role("button", name="Hacer girar al gato", exact=False)
-    page.get_by_role("button", name="Jugar en silencio").click()
+    page.get_by_role("button", name="Modo manual", exact=False).click(); page.get_by_role("button", name="Empezar", exact=False).click()
     cat.hover()
     expect(page.locator(".cat-sprite")).to_have_class("cat-sprite spinning")
     assert page.evaluate("catProbe.contexts === 0 && catProbe.starts === 0")
@@ -113,7 +113,7 @@ with sync_playwright() as p:
     page = context.new_page()
     page.goto(BASE + "/en/quest", wait_until="networkidle")
     assert page.evaluate("catProbe.contexts") == 0
-    page.get_by_role("button", name="Play with sound").tap()
+    page.get_by_role("button", name="Manual mode", exact=False).tap(); page.get_by_role("button", name="Silent", exact=True).tap(); page.get_by_role("button", name="Start →", exact=True).tap()
     expect(page.get_by_role("button", name="Mute")).to_be_visible()
     cat = page.get_by_role("button", name="Make Oo Ee A E A Cat spin")
     cat.tap()
